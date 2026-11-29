@@ -44,14 +44,34 @@ img { max-width: 100%; }
 ::selection { background: #e0b85f55; color: #fff; }
 
 /* ---------- atmosphere: fixed backdrop, vignette, ember canvas */
-.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none;
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  /* night: deep zenith, violet mid-sky, a faint warm band on the horizon */
+  background: linear-gradient(180deg, #04050b 0%, #070915 28%, #0e0f22 52%, #181430 68%, #24162a 80%, #2c1913 90%, #0b0708 100%); }
+.sky > * { position: absolute; }
+#starfield { inset: 0; width: 100%; height: 100%; will-change: transform; }
+.moon { top: 9vh; right: 11vw; width: clamp(54px, 6vw, 88px); aspect-ratio: 1; border-radius: 50%; will-change: transform;
+  /* soft maria rather than drawn craters; terminator shadow on the lower left */
   background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, #3b2a6e55, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 0% 100%, #6e2a1a40, transparent 70%),
-    radial-gradient(ellipse 60% 40% at 100% 80%, #1a4a6e33, transparent 70%),
-    radial-gradient(ellipse at 50% 50%, var(--bg-2), var(--bg) 80%); }
-.sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, #000a 100%); }
-.sky .grain { position: absolute; inset: -50%; opacity: .035;
+    radial-gradient(ellipse 30% 24% at 38% 36%, #8d8676a6, transparent 70%),
+    radial-gradient(ellipse 22% 30% at 60% 52%, #8d867680, transparent 70%),
+    radial-gradient(ellipse 18% 14% at 30% 62%, #8d867666, transparent 70%),
+    radial-gradient(ellipse 12% 10% at 68% 28%, #8d867659, transparent 70%),
+    radial-gradient(circle at 72% 74%, #fff8 0, transparent 4%),
+    radial-gradient(circle at 38% 34%, #f6f1e2, #dcd5c1 60%, #b9b19c 100%);
+  box-shadow: inset -14px -10px 26px #0a0a1499, inset 2px 2px 6px #fff6, 0 0 24px 4px #dfe6ff2e, 0 0 90px 30px #8da2ff17; }
+.moon::after { content: ""; position: absolute; inset: -260%; border-radius: 50%; background: radial-gradient(circle, #9fb2ff14 0, #9fb2ff08 30%, transparent 62%); }
+.land { left: 0; right: 0; bottom: 0; height: clamp(220px, 40vh, 460px); }
+.land svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
+.fog { left: -25%; width: 150%; height: 34vh; bottom: 2vh; opacity: .55; will-change: transform;
+  background: radial-gradient(ellipse 22% 38% at 18% 60%, #8b84a826, transparent 70%), radial-gradient(ellipse 26% 32% at 52% 70%, #9a8fb01f, transparent 70%), radial-gradient(ellipse 20% 36% at 84% 58%, #8b84a822, transparent 70%);
+  animation: fogdrift 70s ease-in-out infinite alternate; }
+.fog.f2 { bottom: -4vh; height: 26vh; opacity: .7; animation-duration: 95s; animation-direction: alternate-reverse;
+  background: radial-gradient(ellipse 30% 40% at 30% 60%, #a59cbd24, transparent 70%), radial-gradient(ellipse 28% 44% at 74% 64%, #a59cbd1f, transparent 70%); }
+.land .win { animation: candle 5.5s ease-in-out infinite; }
+@keyframes candle { 0%, 100% { opacity: .95; } 40% { opacity: .7; } 55% { opacity: 1; } 75% { opacity: .8; } }
+@keyframes fogdrift { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+.sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, #000000b3 100%); }
+.sky .grain { inset: -50%; opacity: .03;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
 #embers { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
 #sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
@@ -455,7 +475,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 }
 </style>
 
-<div class="sky" aria-hidden="true"><div class="grain"></div></div>
+<div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><div class="moon"></div><div class="fog f1"></div><div class="land" id="land"></div><div class="fog f2"></div><div class="grain"></div></div>
 <canvas id="embers" aria-hidden="true"></canvas>
 <canvas id="sparks" aria-hidden="true"></canvas>
 
@@ -1549,6 +1569,119 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+/* ---- backdrop: painted once (stars, nebula, ridges, keep), then only twinkles and parallax move */
+function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function noise2(seed) {                 // smooth value noise + fbm, enough for soft clouds
+  const R = mulberry(seed), P = new Float32Array(256 * 256).map(() => R());
+  const at = (x, y) => P[(y & 255) * 256 + (x & 255)], f = t => t * t * (3 - 2 * t);
+  const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = f(x - xi), v = f(y - yi);
+    return (at(xi, yi) * (1 - u) + at(xi + 1, yi) * u) * (1 - v) + (at(xi, yi + 1) * (1 - u) + at(xi + 1, yi + 1) * u) * v; };
+  return (x, y) => { let s = 0, a = .5, fr = 1; for (let o = 0; o < 5; o++) { s += a * n(x * fr, y * fr); a *= .5; fr *= 2.03; } return s / .97; };
+}
+const starCv = document.getElementById("starfield");
+let twinkles = [], starShift = 0;
+function paintSky() {
+  if (!starCv) return;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, hh = innerHeight + 60;
+  starCv.width = w * dpr; starCv.height = hh * dpr; starCv.style.height = hh + "px";
+  const g = starCv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hh);
+  const R = mulberry(7), fbm = noise2(11), fbm2 = noise2(23);
+  // band of the galaxy: a soft diagonal from upper left to the right side
+  const bandY = x => hh * (0.12 + 0.36 * (x / w)), sig = hh * 0.16;
+  // nebula on a small canvas, scaled up smoothly
+  const nw = 240, nh = Math.round(240 * hh / w), nc = document.createElement("canvas"); nc.width = nw; nc.height = nh;
+  const nx = nc.getContext("2d"), img = nx.createImageData(nw, nh);
+  for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const X = x / nw * w, Y = y / nh * hh, d = (Y - bandY(X)) / sig;
+    const band = Math.exp(-d * d * .5), n = fbm(x * .035, y * .035), m = fbm2(x * .02 + 9, y * .02);
+    const a = band * Math.max(0, (n - .38) / .5) * (1 - Math.min(1, Math.max(0, (Y / hh - .55) / .3)));
+    const i = (y * nw + x) * 4, t = Math.min(1, m * 1.4);
+    img.data[i] = 70 + 60 * t; img.data[i + 1] = 60 + 70 * (1 - t); img.data[i + 2] = 150 + 50 * (1 - t); img.data[i + 3] = Math.min(255, a * 150);
+  }
+  nx.putImageData(img, 0, 0); g.imageSmoothingQuality = "high"; g.globalAlpha = .55; g.drawImage(nc, 0, 0, w, hh); g.globalAlpha = 1;
+  // dust lane: a darker thread through the band
+  // stars: mostly pin-pricks, denser inside the band, fading toward the horizon
+  const COL = ["#cfd9ff", "#e8eeff", "#fff6e6", "#ffe6c8", "#d6e2ff"], n = Math.round(w * hh / 1700);
+  twinkles = [];
+  for (let i = 0; i < n; i++) {
+    const x = R() * w; let y;
+    if (R() < .45) { const u = R() + R() + R() - 1.5; y = bandY(x) + u * sig * 1.3; } else y = R() * hh * .8;
+    if (y < 0 || y > hh) continue;
+    const fade = 1 - Math.min(1, Math.max(0, (y / hh - .45) / .32));
+    if (fade <= 0) continue;
+    const big = R() < .008, r = big ? .8 + R() * .5 : .3 + Math.pow(R(), 2.4) * .8, a = (big ? .95 : .35 + R() * .6) * fade;
+    g.globalAlpha = a; g.fillStyle = COL[(R() * COL.length) | 0];
+    g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
+    if (big) {                                   // bright star: soft halo and faint diffraction spikes
+      const h = g.createRadialGradient(x, y, 0, x, y, 7); h.addColorStop(0, "#dfe7ffaa"); h.addColorStop(1, "#dfe7ff00");
+      g.globalAlpha = a * .6; g.fillStyle = h; g.fillRect(x - 7, y - 7, 14, 14);
+      g.globalAlpha = a * .18; g.strokeStyle = "#e9efff"; g.lineWidth = .4; g.beginPath(); g.moveTo(x - 4.5, y); g.lineTo(x + 4.5, y); g.moveTo(x, y - 4.5); g.lineTo(x, y + 4.5); g.stroke();
+    }
+    if (r > .55 && twinkles.length < 46 && R() < .35) twinkles.push({ x, y, r, f: .0006 + R() * .0016, ph: R() * 6.28, c: COL[(R() * COL.length) | 0] });
+  }
+  g.globalAlpha = 1;
+}
+function ridge(R, y0, amp, rough, steps = 8) {   // midpoint displacement across a 1600-wide strip
+  let pts = [y0 + (R() - .5) * amp, y0 + (R() - .5) * amp], a = amp;
+  for (let s = 0; s < steps; s++) { const nx = []; for (let i = 0; i < pts.length - 1; i++) nx.push(pts[i], (pts[i] + pts[i + 1]) / 2 + (R() - .5) * a); nx.push(pts[pts.length - 1]); pts = nx; a *= rough; }
+  return pts.map((y, i) => [i / (pts.length - 1) * 1600, y]);
+}
+const yAt = (pts, x) => { const i = Math.min(pts.length - 2, Math.floor(x / 1600 * (pts.length - 1))), t = x / 1600 * (pts.length - 1) - i; return pts[i][1] * (1 - t) + pts[i + 1][1] * t; };
+function paintLand() {
+  const host = document.getElementById("land"); if (!host) return;
+  const R = mulberry(42), NS = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 400" preserveAspectRatio="xMidYMax slice"';
+  const path = pts => "M0,400L" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "L1600,400Z";
+  const far = ridge(R, 175, 340, .6), mid = ridge(R, 262, 80, .52), near = ridge(R, 336, 46, .5);
+  // keep the castle's ridge level where it stands
+  const KX = innerWidth < 700 ? 860 : 1010, ky = Math.min(yAt(mid, KX - 70), yAt(mid, KX + 70)) + 4;
+  for (const p of mid) { const d = Math.abs(p[0] - KX); if (d < 110) p[1] = ky + (p[1] - ky) * Math.pow(d / 110, 2); }
+  const rim = far.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ");
+  // keep: curtain wall, a great tower and four lesser towers with pointed roofs
+  const tower = (x, w, h, roof) => `M${x - w / 2},${ky}V${ky - h}h${w}V${ky}Z M${x - w / 2 - 3},${ky - h}L${x},${ky - h - roof}L${x + w / 2 + 3},${ky - h}Z`;
+  const crenel = (x0, x1, y) => { let d = `M${x0},${ky}V${y}`; for (let x = x0; x < x1; x += 8) d += `h4v-4h4v4`; return d + `V${ky}Z`; };
+  const keep = [crenel(KX - 92, KX + 92, ky - 26), tower(KX, 30, 92, 46), tower(KX - 44, 18, 58, 30), tower(KX + 44, 18, 62, 32), tower(KX - 92, 16, 44, 24), tower(KX + 92, 16, 40, 22), `M${KX - 1},${ky - 138}v-16h1.5v16Z`, `M${KX + .5},${ky - 154}l12,4l-12,4Z`].join(" ");
+  const windows = [[KX - 4, ky - 70], [KX + 2, ky - 52], [KX - 46, ky - 40], [KX + 42, ky - 44], [KX - 20, ky - 18], [KX + 24, ky - 16], [KX - 93, ky - 30]]
+    .map(([x, y], i) => `<rect class="win" style="animation-delay:${-i * 1.7}s" x="${x}" y="${y}" width="2.6" height="4.2" rx=".8"/>`).join("");
+  // pines along the near ridge
+  let trees = "";
+  for (let x = -10; x < 1610; x += 5 + R() * 13) {
+    if (R() < .22) { x += 30 * R(); continue; }
+    const y = yAt(near, Math.max(0, Math.min(1600, x))) + 3, hgt = 14 + R() * 26, w = hgt * .32;
+    trees += `M${x.toFixed(1)},${(y - hgt).toFixed(1)}l${(w * .55).toFixed(1)},${(hgt * .45).toFixed(1)}h${(-w * .2).toFixed(1)}l${(w * .65).toFixed(1)},${(hgt * .55).toFixed(1)}h${(-w * 2).toFixed(1)}l${(w * .65).toFixed(1)},${(-hgt * .55).toFixed(1)}h${(-w * .2).toFixed(1)}Z`;
+  }
+  host.innerHTML = `
+<svg ${NS} data-depth="0.25"><defs><linearGradient id="lf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#232139"/><stop offset="1" stop-color="#151324"/></linearGradient>
+  <linearGradient id="hz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d33" stop-opacity="0"/><stop offset="1" stop-color="#2a1d33" stop-opacity=".9"/></linearGradient></defs>
+  <path d="${path(far)}" fill="url(#lf)"/><polyline points="${rim}" fill="none" stroke="#b9c3f5" stroke-opacity=".22" stroke-width="1.2"/>
+  <rect x="0" y="180" width="1600" height="220" fill="url(#hz)"/></svg>
+<svg ${NS} data-depth="0.55"><defs><radialGradient id="gl" cx="${KX}" cy="${ky}" r="460" gradientUnits="userSpaceOnUse" gradientTransform="translate(${KX} ${ky}) scale(1 .22) translate(${-KX} ${-ky})"><stop offset="0" stop-color="#ff8a3d" stop-opacity=".32"/><stop offset=".5" stop-color="#c2552a" stop-opacity=".1"/><stop offset="1" stop-color="#c2552a" stop-opacity="0"/></radialGradient>
+  <linearGradient id="lm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#17152a"/><stop offset="1" stop-color="#0d0c18"/></linearGradient>
+  <linearGradient id="hz2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1322" stop-opacity="0"/><stop offset="1" stop-color="#1b1322" stop-opacity=".85"/></linearGradient>
+  <filter id="wg" x="-300%" y="-300%" width="700%" height="700%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <rect x="0" y="0" width="1600" height="400" fill="url(#gl)"/>
+  <path d="${path(mid)}" fill="url(#lm)"/><path d="${keep}" fill="#0f0e1c"/>
+  <g fill="#ffbe6a" filter="url(#wg)">${windows}</g>
+  <rect x="0" y="250" width="1600" height="150" fill="url(#hz2)"/></svg>
+<svg ${NS} data-depth="1"><path d="${path(near)}" fill="#07070d"/><path d="${trees}" fill="#07070d"/></svg>`;
+}
+paintSky(); paintLand();
+{ let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { paintSky(); paintLand(); }, 200); }); }
+// parallax: the further the layer, the less it moves; capped so the scene never slides out of frame
+if (!calm) {
+  const moon = document.querySelector(".moon");
+  let queued = false;
+  const apply = () => {
+    queued = false;
+    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
+    starShift = -p * 50;
+    starCv.style.transform = `translate3d(0,${starShift}px,0)`;
+    moon.style.transform = `translate3d(0,${-p * 34}px,0)`;
+    for (const l of document.querySelectorAll("#land svg")) l.style.transform = `translate3d(0,${(p * 70 * +l.dataset.depth).toFixed(1)}px,0)`;
+  };
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(apply); } }, { passive: true });
+  apply();
+}
+
 /* ---- reveal on scroll: keyframe animation (not transitions), cleaned up when done
    so hover effects keep their own timing afterwards */
 if (!calm && "IntersectionObserver" in window) {
@@ -1581,14 +1714,13 @@ function sprite(color) {   // pre-rendered soft glow; canvas blur per frame woul
   return (sprites[color] = c);
 }
 
-/* ---- ambient embers drifting up the viewport */
-const PAL = ["#ffb347", "#ffcf70", "#ff8a3d", "#e0b85f", "#a98bff", "#7fd4ff"];
-const N = calm ? 0 : Math.round(Math.min(70, (innerWidth * innerHeight) / 20000));
+/* ---- ambient embers: a handful of small warm sparks rising from below, like from a brazier */
+const PAL = ["#ffb347", "#ffcf70", "#ff8a3d", "#ffd9a0"];
+const N = calm ? 0 : Math.round(Math.min(26, (innerWidth * innerHeight) / 52000));
 function mote(anywhere) {
-  const arcane = Math.random() < 0.22;
-  return { x: Math.random() * W, y: anywhere ? Math.random() * H : H + 20, r: (arcane ? 5 : 3) + Math.random() * (arcane ? 6 : 5),
-    vy: 0.12 + Math.random() * 0.35, ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.8, age: anywhere ? 1 : 0,
-    c: arcane ? PAL[4 + (Math.random() * 2 | 0)] : PAL[Math.random() * 4 | 0], tw: 0.5 + Math.random() * 1.4 };
+  return { x: Math.random() * W, y: anywhere ? H * (.45 + Math.random() * .55) : H + 10, r: .7 + Math.random() * 1.5,
+    vy: .25 + Math.random() * .55, vx: .05 + Math.random() * .2, ph: Math.random() * 6.28, sw: .4 + Math.random() * .9, age: anywhere ? 1 : 0,
+    c: PAL[Math.random() * PAL.length | 0], fl: 2 + Math.random() * 5, top: H * (.25 + Math.random() * .4) };
 }
 const motes = Array.from({ length: N }, () => mote(true));
 
@@ -1643,18 +1775,29 @@ function tick(now) {
   const dt = Math.min(2.5, (now - last) / 16.667); last = now;
   VIEW.width = W; VIEW.height = H;
 
-  // embers
+  // twinkles: a few stars of the painted field breathe brighter, slowly
   ex.clearRect(0, 0, W, H);
   ex.globalCompositeOperation = "lighter";
+  for (const t of twinkles) {
+    const k = Math.pow(Math.max(0, Math.sin(now * t.f + t.ph)), 6);
+    if (k < .02) continue;
+    const y = t.y + starShift;
+    ex.globalAlpha = k * .9; ex.fillStyle = t.c; ex.beginPath(); ex.arc(t.x, y, t.r * 1.1, 0, 6.283); ex.fill();
+    ex.globalAlpha = k * .22; ex.strokeStyle = t.c; ex.lineWidth = .5; const L = 2 + t.r * 3;
+    ex.beginPath(); ex.moveTo(t.x - L, y); ex.lineTo(t.x + L, y); ex.moveTo(t.x, y - L); ex.lineTo(t.x, y + L); ex.stroke();
+  }
+  // embers: bright pin-point core, small glow, flicker; they cool and vanish on the way up
   for (let i = 0; i < motes.length; i++) {
     const m = motes[i];
-    m.age = Math.min(1, m.age + 0.006 * dt); m.y -= m.vy * dt; m.ph += 0.008 * dt * m.sw;
-    if (m.y < -30) { motes[i] = mote(false); continue; }
-    const x = m.x + Math.sin(m.ph) * 22 * m.sw;
-    const fade = ease(m.age) * smooth(-30, H * 0.3, m.y) * (0.6 + 0.4 * Math.sin(now / 1000 * m.tw + m.ph * 3));
-    ex.globalAlpha = 0.5 * fade;
-    const s = m.r * 2; ex.drawImage(sprite(m.c), x - s, m.y - s, s * 2, s * 2);
+    m.age = Math.min(1, m.age + .01 * dt); m.y -= m.vy * dt; m.ph += .02 * dt * m.sw;
+    if (m.y < m.top - 40) { motes[i] = mote(false); continue; }
+    const x = m.x + Math.sin(m.ph) * 10 * m.sw + (H - m.y) * m.vx * .15;
+    const life = smooth(m.top - 40, m.top + H * .25, m.y) * ease(m.age);
+    const fl = .65 + .35 * Math.sin(now / 1000 * m.fl * 6.28 / 3 + m.ph * 5);
+    ex.globalAlpha = .5 * life * fl; const s = m.r * 5; ex.drawImage(sprite(m.c), x - s, m.y - s, s * 2, s * 2);
+    ex.globalAlpha = .95 * life * fl; ex.fillStyle = "#fff1d6"; ex.beginPath(); ex.arc(x, m.y, m.r * .55, 0, 6.283); ex.fill();
   }
+  ex.globalAlpha = 1;
 
   // spawn ambient class magic inside the open character's model panel
   const rects = new Map();
