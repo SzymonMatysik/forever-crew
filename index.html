@@ -167,6 +167,16 @@ h1 { font-family: var(--deco); font-size: clamp(2.3rem, 7vw, 4.6rem); line-heigh
 .tips-list li.bad .dot { background: var(--bad); }
 .tips-list li.class .dot { background: var(--cc); }
 .read h3 { font-size: .98rem; color: var(--gold-1); }
+.lc { display: grid; gap: 1px; }
+.lc b { font-weight: 700; }
+.lc small { color: var(--faint); font-size: .75rem; }
+.lc-strong b { color: var(--good); } .lc-fine b { color: var(--fg); } .lc-low b { color: var(--warn); } .lc-poor b { color: var(--bad); }
+.lc-pill { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 99px; font-size: .72rem; font-weight: 700; color: #000; }
+.lc-pill.strong { background: var(--good); } .lc-pill.fine { background: #cfc7b4; } .lc-pill.low { background: var(--warn); } .lc-pill.poor { background: var(--bad); }
+.lc-score { font-family: var(--display); font-size: 1.05rem; color: var(--gold-1); }
+.lc-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 5px; font-size: .9rem; }
+.lc-list li { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: baseline; color: var(--muted); }
+.lc-list li span:nth-child(2) { color: var(--fg); font-variant-numeric: tabular-nums; }
 .read p { margin: 4px 0 0; color: var(--muted); font-size: .96rem; }
 .cn { font-weight: 700; text-shadow: 0 0 10px color-mix(in srgb, currentColor 35%, transparent); }
 
@@ -466,6 +476,13 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="party-read">
     <div class="sec-head"><h2><span>Party read</span></h2><p>What stands out across the group right now</p></div>
     <div class="reads" id="reads"></div>
+  </section>
+
+  <section id="level-check">
+    <div class="sec-head"><h2><span>Level check</span></h2><p>Is each character where they should be for their level? Targets are Classic rules of thumb scaled by level, class and role. Hover a cell for the target and why.</p></div>
+    <div class="reads" id="lc-reads"></div>
+    <div class="scroll"><table id="lc-table"></table></div>
+    <div class="legend" id="lc-legend"></div>
   </section>
 
   <section id="tips">
@@ -971,6 +988,91 @@ function tipsList(c) {
   return h("ul", { class: "tips-list" }, tipsFor(c).map(t => h("li", { class: t.sev || null }, h("span", { class: "dot", "aria-hidden": "true" }),
     h("div", null, h("b", null, t.title), ": ", ...t.body))));
 }
+/* ------------------------------------------------ level check */
+// Rules of thumb for Classic, per level. Status: strong ≥ 100% of target, fine ≥ 85%, low ≥ 65%, poor below.
+const CLOTH = ["mage", "priest", "warlock"];
+const HP_PER_LVL = c => role(c) === "tank" ? 55 : ["warrior", "rogue", "paladin", "shaman"].includes(c.classSlug) ? 40 : ["hunter", "druid"].includes(c.classSlug) ? 34 : 32;
+const ARMOR_PER_LVL = c => role(c) === "tank" ? 60 : ["warrior", "paladin"].includes(c.classSlug) ? 32 : ["hunter", "shaman"].includes(c.classSlug) ? 25 : CLOTH.includes(c.classSlug) ? 11 : 20;
+function mainStat(c) {
+  const r = role(c), k = c.classSlug;
+  if (r === "tank") return ["Stamina", "STAMINA", 4.5, "tanks stack Stamina for a bigger health pool"];
+  if (r === "heal" || CLOTH.includes(k)) return ["Intellect", "INTELLECT", 3, "Intellect is mana and spell crit for casters and healers"];
+  if (["hunter", "rogue"].includes(k) || (k === "druid" && mainSpec(c).name === "Feral Combat")) return ["Agility", "AGILITY", 3, "Agility is attack power, crit and dodge for this class"];
+  return ["Strength", "STRENGTH", 3, "Strength is attack power for plate wearers"];
+}
+const pctStatus = (v, t) => v >= t ? "strong" : v >= t * .85 ? "fine" : v >= t * .65 ? "low" : "poor";
+function levelCheck(c) {
+  const L = c.level, S = c.stats, r = role(c), out = [];
+  const add = (key, label, value, target, status, why, fmt = v => Math.round(v).toLocaleString(), tfmt) => out.push({ key, label, value, target, status, why, fmt, tfmt: tfmt || (t => "target " + fmt(t)) });
+  const ratio = (key, label, v, t, why, fmt) => v != null && add(key, label, v, t, pctStatus(v, t), why, fmt);
+
+  const ag = avgGear(c);
+  if (ag != null) add("gear", "Average item level", ag, L, ag >= L ? "strong" : ag >= L - 4 ? "fine" : ag >= L - 8 ? "low" : "poor", "gear around your own level keeps pace with the mobs you fight", v => v.toFixed(1));
+  const weak = realGear(c).filter(g => g.ilvl != null && g.invType !== "Relic").sort((a, b) => a.ilvl - b.ilvl)[0];
+  if (weak) add("weak", "Weakest item", weak.ilvl, L - 8, weak.ilvl >= L - 4 ? "strong" : weak.ilvl >= L - 8 ? "fine" : weak.ilvl >= L - 14 ? "low" : "poor", `${weak.name} (${SLOT_NAME[weak.slot]}); one very old item drags the whole set down`, v => v, t => `target ≥ ${t}`);
+  const blueT = Math.max(1, Math.round((L - 15) / 3));
+  add("blues", "Blues or better", rares(c), blueT, pctStatus(rares(c), blueT), "dungeon and quest blues are the main power jump while levelling", v => v, t => `target ${t}+`);
+  ratio("hp", "Health", S.HEALTH, L * HP_PER_LVL(c), `about ${HP_PER_LVL(c)} per level for a ${ROLE_LABEL[r]} ${c.class.toLowerCase()}`);
+  ratio("armor", "Armor", S.ARMOR, L * ARMOR_PER_LVL(c), `about ${ARMOR_PER_LVL(c)} per level for ${r === "tank" ? "a tank" : CLOTH.includes(c.classSlug) ? "cloth" : "this armor type"}`);
+  const [ml, mk, mp, mwhy] = mainStat(c);
+  ratio("main", ml + " (main stat)", S[mk], L * mp, `${mp} per level; ${mwhy}`, v => Math.round(v).toLocaleString());
+  if (out.at(-1)?.key === "main") out.at(-1).tfmt = t => `${ml} · target ${Math.round(t)}`;
+  if (mk !== "STAMINA") ratio("stam", "Stamina", S.STAMINA, L * 2.5, "2.5 per level; every point is 10 health");
+  if (["warrior", "rogue", "paladin"].includes(c.classSlug) || (c.classSlug === "druid" && r !== "heal") || (c.classSlug === "shaman" && r === "dps"))
+    ratio("dps", "Melee DPS", S.ATTACKDPS, L * 1.2, "about 1.2 per level from weapon and attack power", v => v.toFixed(1));
+  if (!CLOTH.includes(c.classSlug) && r !== "heal" && S.CRITICALSTRIKE != null) add("crit", "Crit", S.CRITICALSTRIKE, 5, S.CRITICALSTRIKE >= 7 ? "strong" : S.CRITICALSTRIKE >= 5 ? "fine" : S.CRITICALSTRIKE >= 3.5 ? "low" : "poor", "5% is a sensible floor for physical damage", v => v.toFixed(1) + "%", t => `target ${t}%+`);
+  if (S.MANA != null && (CLOTH.includes(c.classSlug) || r === "heal")) ratio("mana", "Mana", S.MANA, L * 50, "about 50 per level for casters and healers");
+  if (CLOTH.includes(c.classSlug) && c.classSlug !== "priest") ratio("sp", "Spell power", S.SPELLPOWER || 0, L * 1.5, "+spell damage from gear, about 1.5 per level");
+
+  const expT = Math.max(0, L - 9), sp = talentPts(c);
+  add("talents", "Talent points spent", sp, expT, sp >= expT ? "strong" : "poor", "one point per level from 10", v => v, t => `of ${t}`);
+  const md = minDur(c);
+  if (md != null) add("dur", "Lowest durability", md, 50, md >= 50 ? "strong" : md >= 25 ? "low" : "poor", "red gear stops giving stats at 0%", v => v + "%", t => `target ${t}%+`);
+  const em = emptySlots(c).length;
+  add("empty", "Empty slots", em, 0, em === 0 ? "strong" : em === 1 ? "low" : "poor", "an empty slot gives nothing at all", v => v, () => "target 0");
+  if (L >= 25) { const n = enchanted(c); add("ench", "Enchanted items", n, 3, n >= 3 ? "strong" : n >= 1 ? "fine" : "low", "cheap enchants on chest, boots, bracers and weapon add up", v => v, t => `target ${t}+`); }
+  const profT = Math.min(300, L * 5);
+  for (const p of c.professions.filter(p => !SECONDARY.includes(p.name)))
+    ratio("prof:" + p.name, p.name, p.skill, profT, "level × 5 is the usual pace to keep crafting useful while levelling", v => v);
+  const fa = c.professions.find(p => p.name === "First Aid");
+  add("fa", "First Aid", fa ? fa.skill : 0, Math.min(300, L * 4), fa ? pctStatus(fa.skill, Math.min(300, L * 4)) : "low", "bandages are free healing between pulls", v => v);
+  return out;
+}
+const LC_ORDER = { poor: 0, low: 1, fine: 2, strong: 3 };
+const lcScore = rows => rows.filter(x => x.status === "strong" || x.status === "fine").length;
+{
+  const all = Object.fromEntries(C.map(c => [c.slug, levelCheck(c)]));
+  // reads: one per member, verdict plus the worst items
+  for (const c of C) {
+    const rows = all[c.slug], ok = lcScore(rows), poor = rows.filter(x => x.status === "poor"), low = rows.filter(x => x.status === "low");
+    const sev = poor.length > 2 ? "bad" : poor.length || low.length > 2 ? "warn" : "good";
+    const verdict = sev === "good" ? "on track for level " + c.level : sev === "warn" ? "a few gaps for level " + c.level : "behind for level " + c.level;
+    const worst = [...poor, ...low].slice(0, 4);
+    $("lc-reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null,
+      h("h3", null, h("span", { style: `color:${cc(c)}` }, c.name), `: ${verdict}`),
+      h("p", null, h("span", { class: "lc-score" }, `${ok}/${rows.length}`), " checks fine or better. ",
+        worst.length ? ["Fix first: ", worst.map(x => `${x.label} ${x.fmt(x.value)} (${x.tfmt(x.target)})`).join("; "), "."] : "Nothing below target."))));
+  }
+  // table: union of checks in first-seen order, one column per member
+  const keys = [], labels = {};
+  for (const c of C) for (const x of all[c.slug]) if (!labels[x.key]) { keys.push(x.key); labels[x.key] = x.key === "main" ? "Main stat" : x.label; }
+  const LBL = { strong: "strong", fine: "fine", low: "low", poor: "poor" };
+  const cell = x => x ? h("td", { title: `${x.label}: ${x.fmt(x.value)}, ${x.tfmt(x.target)}. ${x.why}.` },
+    h("div", { class: `lc lc-${x.status}` }, h("b", null, x.fmt(x.value)), h("small", null, x.tfmt(x.target)))) : h("td", null, h("span", { class: "none" }, "–"));
+  const groups = [
+    { title: "Score", rows: [h("tr", null, h("td", null, "Checks fine or better"), C.map(c => h("td", null, h("span", { class: "lc-score" }, `${lcScore(all[c.slug])}/${all[c.slug].length}`))))] },
+    { title: "Gear", rows: ["gear", "weak", "blues", "ench", "dur", "empty"] },
+    { title: "Stats", rows: ["hp", "armor", "main", "stam", "dps", "crit", "mana", "sp"] },
+    { title: "Character", rows: ["talents", "fa", ...keys.filter(k => k.startsWith("prof:"))] },
+  ].map(g => ({ title: g.title, rows: g.rows.map(k => typeof k !== "string" ? k : keys.includes(k) ? h("tr", null, h("td", null, k.startsWith("prof:") ? k.slice(5) : labels[k]), C.map(c => cell(all[c.slug].find(x => x.key === k)))) : null).filter(Boolean) }));
+  matrix($("lc-table"), C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), groups);
+  $("lc-legend").append(...["strong", "fine", "low", "poor"].map(s => h("span", null, h("span", { class: `lc-pill ${s}` }, LBL[s]), " ", { strong: "at or above target", fine: "within 15%", low: "15 to 35% short", poor: "more than 35% short" }[s])));
+}
+function levelCheckList(c) {
+  const rows = [...levelCheck(c)].sort((a, b) => LC_ORDER[a.status] - LC_ORDER[b.status]);
+  return h("ul", { class: "lc-list" }, rows.map(x => h("li", { title: x.why }, h("span", null, x.label), h("span", null, x.fmt(x.value), h("span", { class: "muted" }, ` · ${x.tfmt(x.target)}`)), h("span", { class: `lc-pill ${x.status}` }, x.status))));
+}
+
 const RANKS = [["level", c => c.level], ["item level", ilvl], ["dungeons", dungeonsDone], ["blues", rares], ["crafting", profTotal], ["active days", c => activeDays(c, 7)], ["achievements", achTotal]];
 function rankChips(c) {
   return h("div", { class: "ranks" }, RANKS.map(([l, fn]) => { const p = place(c, fn); return h("span", { class: /^=?1st$/.test(p) ? "first" : null, title: `${c.name}: ${fn(c)} ${l}` }, h("b", null, p), " ", l); }));
@@ -1296,7 +1398,7 @@ function select(slug, scroll) {
   // burst once the smooth scroll has mostly landed, anchored to the header so it moves with the page
   if (scroll && window.FX) setTimeout(() => window.FX.summon(head, cc(c), c.classSlug), 420);
   if (window.FX) setTimeout(() => window.FX.aura(doll.querySelector(".render"), c.classSlug));
-  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-tips", style: `--cc:${cc(c)}` }, h("h3", null, "Tips and party rank"), rankChips(c), tipsList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
+  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-tips", style: `--cc:${cc(c)}` }, h("h3", null, "Tips and party rank"), rankChips(c), tipsList(c)), h("div", { class: "card", id: "sheet-lc" }, h("h3", null, `Level check · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`), levelCheckList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
   if (scroll) $("sheet-sec").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 addEventListener("hashchange", () => { if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true); });
