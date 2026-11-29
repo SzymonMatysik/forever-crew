@@ -167,6 +167,19 @@ h1 { font-family: var(--deco); font-size: clamp(2.3rem, 7vw, 4.6rem); line-heigh
 .tips-list li.bad .dot { background: var(--bad); }
 .tips-list li.class .dot { background: var(--cc); }
 .read h3 { font-size: .98rem; color: var(--gold-1); }
+.plan-h { margin: 22px 0 4px; color: var(--gold-1); }
+.plan-note { margin: 0 0 12px; font-size: .9rem; }
+.plan { display: grid; gap: 8px; margin-top: 10px; }
+.plan details { border: 1px solid #ffffff10; border-radius: var(--r); background: #ffffff04; }
+.plan summary { cursor: pointer; list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 8px 10px; font-size: .93rem; }
+.plan summary::-webkit-details-marker { display: none; }
+.plan summary::after { content: "▸"; color: var(--faint); transition: rotate .2s; }
+.plan details[open] summary::after { rotate: 90deg; }
+.plan summary b { color: var(--fg); font-weight: 600; }
+.plan summary .muted { font-size: .82rem; }
+.plan ol { margin: 0; padding: 0 12px 10px 30px; display: grid; gap: 5px; color: var(--muted); font-size: .9rem; line-height: 1.45; }
+.plan ol b { color: var(--fg); font-weight: 600; }
+.plan .done { color: var(--good); font-size: .9rem; padding: 4px 2px; }
 .lc { display: grid; gap: 1px; }
 .lc b { font-weight: 700; }
 .lc small { color: var(--faint); font-size: .75rem; }
@@ -483,6 +496,9 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
     <div class="reads" id="lc-reads"></div>
     <div class="scroll"><table id="lc-table"></table></div>
     <div class="legend" id="lc-legend"></div>
+    <h3 class="plan-h">Action plan: how to fix each point</h3>
+    <p class="muted plan-note">Below target first. Steps use what the party can make for each other. Classic rules; WoW Forever may differ in places.</p>
+    <div class="advice" id="lc-plan"></div>
   </section>
 
   <section id="tips">
@@ -1068,6 +1084,112 @@ const lcScore = rows => rows.filter(x => x.status === "strong" || x.status === "
   matrix($("lc-table"), C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), groups);
   $("lc-legend").append(...["strong", "fine", "low", "poor"].map(s => h("span", null, h("span", { class: `lc-pill ${s}` }, LBL[s]), " ", { strong: "at or above target", fine: "within 15%", low: "15 to 35% short", poor: "more than 35% short" }[s])));
 }
+/* ------------------------------------------------ action plan: how to fix each level-check point */
+const skillOf = (c, n) => c.professions.find(p => p.name === n)?.skill ?? null;
+const crafters = (c, n) => C.filter(o => o !== c && skillOf(o, n) != null).sort((a, b) => skillOf(b, n) - skillOf(a, n));
+const who1 = (cs, n) => list(cs, o => [nameEl(o), ` (${n} ${skillOf(o, n)})`]);
+const link = (t, u) => h("a", { href: u, target: "_blank", rel: "noopener" }, t, " ↗");
+const ARMOR_TYPE = c => ["warrior", "paladin"].includes(c.classSlug) ? (c.level >= 40 ? "plate" : "mail") : ["hunter", "shaman"].includes(c.classSlug) ? (c.level >= 40 ? "mail" : "leather") : ["druid", "rogue"].includes(c.classSlug) ? "leather" : "cloth";
+const ARMOR_CRAFT = { cloth: "Tailoring", leather: "Leatherworking", mail: "Blacksmithing", plate: "Blacksmithing" };
+function suffixes(c) {
+  const r = role(c), k = c.classSlug, sp = mainSpec(c).name;
+  if (r === "tank") return "of the Bear (Strength + Stamina), of the Monkey (Agility + Stamina), of Stamina";
+  if (r === "heal") return "of the Owl (Intellect + Spirit), of the Eagle (Stamina + Intellect), of Healing";
+  if (["warlock", "mage"].includes(k)) return "of the Eagle (Stamina + Intellect), of Shadow Wrath or of Fiery Wrath (spell damage), of the Owl";
+  if (k === "priest") return "of the Eagle (Stamina + Intellect), of the Owl (Intellect + Spirit)";
+  if (k === "hunter") return "of the Monkey (Agility + Stamina), of the Falcon (Agility + Intellect), of Agility";
+  if (k === "rogue" || (k === "druid" && sp === "Feral Combat")) return "of the Monkey (Agility + Stamina), of the Tiger (Strength + Agility)";
+  return "of the Tiger (Strength + Agility), of the Bear (Strength + Stamina), of Strength";
+}
+function zones(L) {
+  return L < 30 ? "Redridge, Duskwood, Wetlands, Ashenvale, Hillsbrad" : L < 40 ? "Stranglethorn Vale, Arathi Highlands, Desolace, Dustwallow Marsh, Thousand Needles, Alterac Mountains"
+    : L < 50 ? "Tanaris, Feralas, The Hinterlands, Badlands, Swamp of Sorrows" : "Un'Goro Crater, Felwood, Winterspring, the Plaguelands, Burning Steppes";
+}
+function nextRuns(c) { const p = dungeonPlan(); const mine = all => all.filter(d => !cleared(c, "dungeons", d.name)); const m = mine(p.all).filter(d => C.some(o => o !== c && cleared(o, "dungeons", d.name))).slice(0, 3); return m.length ? m.map(d => d.name).join(", ") + " (the party has done these, so ask for a catch-up run)" : p.next.map(d => d.name).join(", "); }
+const CRIT_TALENT = { hunter: "Lethal Shots in Marksmanship (+1% ranged crit per rank)", warrior: "Cruelty in Fury (+1% melee crit per rank)", rogue: "Malice in Combat (+1% crit per rank)", paladin: "Conviction in Retribution (+1% melee crit per rank)", druid: "Sharpened Claws in Feral Combat (+crit in Bear and Cat Form)", shaman: "Thundering Strikes in Enhancement (+1% crit per rank)" };
+const BANDAGE = [[1, "Linen Bandage", "Linen Cloth"], [40, "Heavy Linen Bandage", "Linen Cloth"], [80, "Wool Bandage", "Wool Cloth"], [115, "Heavy Wool Bandage", "Wool Cloth"], [150, "Silk Bandage", "Silk Cloth"], [180, "Heavy Silk Bandage", "Silk Cloth"], [210, "Mageweave Bandage", "Mageweave Cloth"], [240, "Heavy Mageweave Bandage", "Mageweave Cloth"], [260, "Runecloth Bandage", "Runecloth"], [290, "Heavy Runecloth Bandage", "Runecloth"]];
+const PROF_HOW = {
+  Mining: s => [["Mine every node on the way", "Copper (1), Tin (65), Iron (125), Mithril (175), Thorium (230). Ore you can just reach still gives skill."], ["Smelt everything", "smelting at a forge gives skill too, and bars sell or feed the Blacksmiths."]],
+  Herbalism: () => [["Pick every herb while questing", "turn on Find Herbs and loop the zone you quest in. Herbs at your skill level give the most points."]],
+  Skinning: () => [["Skin every beast you kill", "your maximum skinnable mob level is about skill ÷ 5, so skinning keeps pace with questing for free."]],
+  Blacksmithing: () => [["Craft orange recipes first", "orange always gives a point, yellow usually, green sometimes, grey never."], ["Make sharpening stones and weightstones", "cheap, they give skill, and the party's melee can use them."]],
+  Enchanting: () => [["Disenchant every spare green", "yours and the party's: ask everyone to send you the greens they would vendor. That gives the dust and essences for most recipes."], ["Enchant the party's gear with orange recipes", "it levels you and gives them free enchants."], ["Train the next rank", "Journeyman at 50, Expert at 125, Artisan at 200 (level 35)."]],
+  Tailoring: () => [["Turn cloth into bolts, then craft orange recipes", "Linen, Wool, Silk, Mageweave: humanoid mobs drop them all."], ["Make bags for the party", "they always sell and give skill."]],
+  Leatherworking: () => [["Craft Armor Kits", "every party member can use them, and they give skill."], ["Skin as you quest", "leather at your level feeds the next recipes."]],
+  Alchemy: () => [["Brew the potions the party uses", "healing and mana potions always get used, and they give skill."]],
+  Engineering: () => [["Craft bombs and parts at orange", "Engineering levels on cheap parts."]],
+};
+function howTo(c, x) {
+  const L = c.level, sl = SLOT_NAME;
+  const at = ARMOR_TYPE(c), crafter = crafters(c, ARMOR_CRAFT[at]);
+  const ench = crafters(c, "Enchanting"), lw = crafters(c, "Leatherworking"), bs = crafters(c, "Blacksmithing");
+  const self = n => skillOf(c, n);
+  const craftStep = crafter.length ? [["Ask a party crafter", [who1(crafter, ARMOR_CRAFT[at]), ` can make ${at} pieces. Ask what they can craft for your slot.`]]] : self(ARMOR_CRAFT[at]) ? [[`Craft it yourself`, `your ${ARMOR_CRAFT[at]} makes ${at}.`]] : [];
+  const kits = lw.length ? [["Armor Kits", [who1(lw, "Leatherworking"), " can make Armor Kits: extra armor on chest, legs, hands or feet."]]] : self("Leatherworking") ? [["Armor Kits", "you can make these yourself for chest, legs, hands and feet."]] : [];
+  const AH = slot => ["Auction House", `filter ${slot ? slot + ", " : ""}level ${Math.max(1, L - 6)} to ${L}, and look for ${suffixes(c)}.`];
+  const trinket = [["Few trinkets exist below 40", "in Classic most are rare world drops, quest or dungeon rewards, or Engineering. Anything with your main stat beats an empty slot."],
+    AH("Trinket"), ["Browse what exists at your level", link("Wowhead: trinkets for levels 25 to 40 (Classic data)", "https://www.wowhead.com/classic/items/armor/trinkets/min-req-level:25/max-req-level:40")]];
+  switch (x.key.split(":")[0]) {
+    case "gear": return [["Replace the oldest pieces first", "the Weakest item check names one; every slot more than 5 levels under you is worth swapping."], AH(), ["Quest in zones of your level", `Classic zones for your level: ${zones(L)}. Quest rewards there are usually your level.`], ...craftStep, ["Run dungeons", nextRuns(c)]];
+    case "weak": { const g = realGear(c).filter(g => g.ilvl != null && g.invType !== "Relic").sort((a, b) => a.ilvl - b.ilvl)[0];
+      return [[`Replace ${g.name}`, `${sl[g.slot]}, item level ${g.ilvl}. Any ${sl[g.slot].toLowerCase()} of level ${L - 5} or higher is an upgrade.`], AH(sl[g.slot]), ...craftStep, ["Quest rewards", `zones for your level: ${zones(L)}.`]]; }
+    case "blues": return [["Dungeon runs", nextRuns(c)], ["Pick up the dungeon quests first", "most dungeons have quests outside or in the nearest town, and their rewards are often blue."], ["Auction House", `filter Rare quality and level ${L - 6} to ${L}. Blues at your level are often cheap.`]];
+    case "ench": return [
+      ench.length ? ["Party enchanter", [who1(ench, "Enchanting"), ". Send them your spare greens to disenchant; once their skill rises they can enchant you for free."]] : self("Enchanting") ? ["Enchant yourself", "you have Enchanting."] : ["No enchanter in the party", "ask in Trade chat (/2 LF enchanter) and bring the materials."],
+      ["Trade chat", "/2 LF enchanter, bring the materials (enchanters post what they need); a small tip is customary."], ...kits,
+      ["Priority", focus(c) === "phys" ? "bracers and gloves (Strength or Agility), chest (Stats or Health), boots (Agility or Stamina), weapon." : "chest (Stats or Mana), bracers (Intellect or Spirit), boots (Stamina), weapon (Spell Power where available)."]];
+    case "dur": return [["Repair", "any armorer or blacksmith vendor (anvil icon), or ask for a repair bot. Gear at 0% gives no stats at all."], ["Every dungeon", "repair before you zone in; wipes cost 10% durability each."]];
+    case "empty": {
+      const e = emptySlots(c), out = [];
+      if (e.some(s => s.includes("Trinket"))) out.push(...trinket);
+      if (e.includes("ranged")) out.push(c.classSlug === "warrior" ? ["Ranged slot", "warriors can use bows, guns, crossbows and thrown weapons. Buy a cheap thrown weapon from any weapon vendor: it adds stats and lets you pull with Throw."] : ["Ranged slot", "a cheap wand or ranged weapon from a vendor or the Auction House fills it."]);
+      if (e.includes("head")) out.push(["Head", `helmets come from quests and the Auction House (filter Head, ${at}).`]);
+      for (const s of e.filter(s => !["leftTrinket", "rightTrinket", "ranged", "head"].includes(s))) out.push([sl[s], `any ${sl[s].toLowerCase()} from a vendor or the Auction House beats empty.`]);
+      return out;
+    }
+    case "hp": case "stam": return [["Stamina gear", `suffixes with Stamina: ${suffixes(c)}.`], ["Well Fed food", "Stamina food from Cooking or the Auction House before pulls."], ["Enchants", "chest Health or Stats, boots Stamina."], ...(c.classSlug === "druid" ? [["Bear Form", "the Armory shows caster form; Bear Form adds a large amount of health and armor."]] : [])];
+    case "armor": return [["Wear your best armor type", `you can wear ${at}. Never keep a lower armor type piece in a slot for long.`], ...kits, ...(["warrior", "paladin", "shaman"].includes(c.classSlug) && role(c) === "tank" ? [["Shield", "a shield of your level is the single biggest armor piece."]] : [])];
+    case "main": { const [ml] = mainStat(c); return [[`More ${ml}`, `look for ${suffixes(c)}.`], ["Enchants", `bracers or gloves with ${ml} are cheap and permanent.`], ["Consumables", ml === "Intellect" ? "Elixirs of Wisdom or Scrolls of Intellect from the Auction House for dungeons." : ml === "Stamina" ? "Scrolls of Stamina and Stamina food for dungeons." : `scrolls and elixirs of ${ml} from the Auction House for dungeons.`]]; }
+    case "dps": return [["Weapon first", "melee damage is mostly weapon DPS. Upgrade the weapon before anything else."], ...(bs.length ? [["Stones", [who1(bs, "Blacksmithing"), " can make sharpening stones (blades) or weightstones (blunt) for extra damage."]]] : []), ["Strength or Agility", `look for ${suffixes(c)}.`]];
+    case "crit": return [
+      [c.classSlug === "hunter" ? "Agility" : "Agility (and Strength for attack power)", `Agility is the main source of crit for ${c.class.toLowerCase()}s; look for ${suffixes(c)}.`],
+      ...(CRIT_TALENT[c.classSlug] ? [["Talents", `${CRIT_TALENT[c.classSlug]}. Only worth a respec if your build allows it.`]] : []),
+      ["Crit items", "look for \"Equip: Improves your chance to get a critical strike by 1%\" on blues."],
+      ["Enchants", "Agility on gloves and cloak; Agility scrolls and elixirs for dungeons."],
+      ...(c.classSlug === "hunter" ? [["Note", "the Armory shows one crit number; ranged crit is what matters for you, and it rises with the same Agility."]] : [])];
+    case "mana": return [["Intellect gear", `look for ${suffixes(c)}.`], ["Spirit for regen", "Spirit restores mana between casts; drink between pulls (vendor water at your level)."]];
+    case "sp": return [["Spell damage gear", "of Shadow Wrath or of Fiery Wrath greens, depending on your main school."], ["Wand", "keep the best wand you can find for finishing mobs; it saves mana."]];
+    case "talents": { const left = Math.max(0, L - 9) - talentPts(c); return [[`Spend ${left} talent point${left === 1 ? "" : "s"}`, `open the talent pane (N). Your main tree is ${mainSpec(c).name}.`], ["Not sure where?", link("Wowhead Classic talent calculator", `https://www.wowhead.com/classic/talent-calc/${c.classSlug}`)]]; }
+    case "fa": {
+      const sk = self("First Aid") ?? 0, cap = sk < 75 ? 75 : sk < 150 ? 150 : sk < 225 ? 225 : 300;
+      const now = [...BANDAGE].reverse().find(b => sk >= b[0]) || BANDAGE[0], nxt = BANDAGE.find(b => b[0] > sk);
+      return [
+        ...(sk === 0 ? [["Learn it", "any city's First Aid trainer teaches Apprentice First Aid and Linen Bandage for a few copper."]] : []),
+        ["Craft bandages", [h("b", null, now[1]), ` from ${now[2]} now`, nxt ? [`; at ${nxt[0]} switch to `, h("b", null, nxt[1]), ` (${nxt[2]}).`] : "."]],
+        ...(sk < 75 ? [["Journeyman at 75", "the cap is 75 until you train Journeyman First Aid at the trainer (level 10 and skill 50 needed). It raises the cap to 150."]] : []),
+        ...(cap === 150 || sk >= 125 && sk < 225 ? [["Expert rank (above 150)", "buy the Expert First Aid book from Deneb Walker in Stromgarde, Arathi Highlands (needs skill 125)."]] : []),
+        ...(sk >= 200 ? [["Artisan rank (above 225)", "the Triage quest from Doctor Gustaf VanHowzen in Theramore (skill 225, level 35)."]] : []),
+        ["Cloth", "humanoid mobs drop cloth; party members can mail you what they don't need. The trainer also teaches new bandage recipes as you go."]];
+    }
+    case "prof": { const n = x.key.slice(5); return [...(PROF_HOW[n] ? PROF_HOW[n](self(n)) : []), ["Train when capped", "the next rank is at your trainer once you reach the current cap."]]; }
+  }
+  return [];
+}
+const focus = c => (CLOTH.includes(c.classSlug) || role(c) === "heal") ? "caster" : "phys";
+function planFor(c) {
+  const rows = levelCheck(c).filter(x => x.status !== "strong").sort((a, b) => LC_ORDER[a.status] - LC_ORDER[b.status]);
+  if (!rows.length) return h("div", { class: "done" }, "Every check is at or above target.");
+  return h("div", { class: "plan" }, rows.map(x => {
+    const steps = howTo(c, x);
+    return h("details", { open: x.status === "poor" || x.status === "low" ? "" : null },
+      h("summary", null, h("span", { class: `lc-pill ${x.status}` }, x.status), h("span", null, h("b", null, x.label), " ", h("span", { class: "muted" }, `${x.fmt(x.value)} · ${x.tfmt(x.target)}`)), h("span")),
+      h("ol", null, steps.map(([t, b]) => h("li", null, h("b", null, t), ": ", b))));
+  }));
+}
+for (const c of C) $("lc-plan").append(h("div", { class: "card", style: `--cc:${cc(c)}` },
+  h("div", { class: "adv-head" }, h("img", { src: c.avatar, alt: "" }), h("div", null, h("div", { class: "nm" }, c.name), h("div", { class: "sub" }, `Level ${c.level} ${c.class} · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`))),
+  planFor(c)));
+
 function levelCheckList(c) {
   const rows = [...levelCheck(c)].sort((a, b) => LC_ORDER[a.status] - LC_ORDER[b.status]);
   return h("ul", { class: "lc-list" }, rows.map(x => h("li", { title: x.why }, h("span", null, x.label), h("span", null, x.fmt(x.value), h("span", { class: "muted" }, ` · ${x.tfmt(x.target)}`)), h("span", { class: `lc-pill ${x.status}` }, x.status))));
@@ -1398,7 +1520,7 @@ function select(slug, scroll) {
   // burst once the smooth scroll has mostly landed, anchored to the header so it moves with the page
   if (scroll && window.FX) setTimeout(() => window.FX.summon(head, cc(c), c.classSlug), 420);
   if (window.FX) setTimeout(() => window.FX.aura(doll.querySelector(".render"), c.classSlug));
-  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-tips", style: `--cc:${cc(c)}` }, h("h3", null, "Tips and party rank"), rankChips(c), tipsList(c)), h("div", { class: "card", id: "sheet-lc" }, h("h3", null, `Level check · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`), levelCheckList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
+  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-tips", style: `--cc:${cc(c)}` }, h("h3", null, "Tips and party rank"), rankChips(c), tipsList(c)), h("div", { class: "card", id: "sheet-lc" }, h("h3", null, `Level check · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`), levelCheckList(c), h("h3", { style: "margin-top:14px" }, "How to fix"), planFor(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
   if (scroll) $("sheet-sec").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 addEventListener("hashchange", () => { if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true); });
