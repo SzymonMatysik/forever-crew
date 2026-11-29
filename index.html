@@ -147,6 +147,25 @@ h1 { font-family: var(--deco); font-size: clamp(2.3rem, 7vw, 4.6rem); line-heigh
 .read.good .dot { background: var(--good); box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--gold-4), 0 0 12px var(--good); }
 .read.warn .dot { background: var(--warn); box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--gold-4), 0 0 12px var(--warn); animation: pulse 2.4s ease-in-out infinite; }
 .read.bad .dot { background: var(--bad); box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--gold-4), 0 0 12px var(--bad); animation: pulse 1.4s ease-in-out infinite; }
+.advice { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 14px; }
+.advice .card { border-top: 2px solid var(--cc, var(--gold-3)); }
+.adv-head { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
+.adv-head img { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--cc, var(--gold-3)); box-shadow: 0 0 12px -4px var(--cc, transparent); }
+.adv-head .nm { font-family: var(--display); font-weight: 700; color: var(--cc); font-size: 1.05rem; }
+.adv-head .sub { color: var(--muted); font-size: .85rem; }
+.ranks { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
+.ranks span { font-size: .78rem; color: var(--muted); border: 1px solid #ffffff14; border-radius: 99px; padding: 2px 8px; background: #ffffff06; }
+.ranks span b { color: var(--fg); }
+.ranks span.first { border-color: var(--gold-3); color: var(--gold-1); }
+.ranks span.first b { color: var(--gold-1); }
+.tips-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 9px; }
+.tips-list li { display: grid; grid-template-columns: 12px 1fr; gap: 10px; color: var(--muted); font-size: .93rem; line-height: 1.45; }
+.tips-list li b { color: var(--fg); font-weight: 600; }
+.tips-list .dot { width: 8px; height: 8px; margin-top: 7px; rotate: 45deg; background: var(--muted); box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--gold-4); }
+.tips-list li.good .dot { background: var(--good); }
+.tips-list li.warn .dot { background: var(--warn); }
+.tips-list li.bad .dot { background: var(--bad); }
+.tips-list li.class .dot { background: var(--cc); }
 .read h3 { font-size: .98rem; color: var(--gold-1); }
 .read p { margin: 4px 0 0; color: var(--muted); font-size: .96rem; }
 .cn { font-weight: 700; text-shadow: 0 0 10px color-mix(in srgb, currentColor 35%, transparent); }
@@ -449,6 +468,11 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
     <div class="reads" id="reads"></div>
   </section>
 
+  <section id="tips">
+    <div class="sec-head"><h2><span>Tips for each adventurer</span></h2><p>Built from each character's gear, talents, professions and progress, plus class milestones coming up</p></div>
+    <div class="advice" id="advice"></div>
+  </section>
+
   <section id="dungeons">
     <div class="sec-head"><h2><span>Dungeons and raids</span></h2><p>From the Spelunker and Conqueror achievements. The Armory counts runs account-wide, so a run on an alt counts too.</p></div>
     <div class="reads" id="dun-reads"></div>
@@ -469,7 +493,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   </section>
 
   <section id="compare">
-    <div class="sec-head"><h2><span>Side by side</span></h2><p>Best value in each row is marked ▲</p></div>
+    <div class="sec-head"><h2><span>Side by side</span></h2><p>Best value in each row is marked ✦, and every character tied on it gets the mark</p></div>
     <div class="grid2">
       <div class="card" id="lvl-card"><h3>Level and item level</h3><div class="bars" id="lvl-bars"></div><div class="bars" id="ilvl-bars"></div></div>
       <div class="card" id="gear-card"><h3>Gear quality</h3><div class="bars" id="q-bars"></div><div class="legend" id="q-legend"></div></div>
@@ -609,6 +633,33 @@ for (const c of C) {
 /* ------------------------------------------------ party read */
 function read(sev, title, ...body) { $("reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null, h("h3", null, title), h("p", null, ...body)))); }
 function list(chars, fn) { const out = []; chars.forEach((c, i) => { if (i) out.push(i === chars.length - 1 ? " and " : ", "); out.push(fn ? fn(c) : nameEl(c)); }); return out; }
+// Every character sharing the best (dir 1) or worst (dir -1) value, so ties credit everyone, not just whoever sorts first.
+function best(fn, dir = 1, pool = C) {
+  const vals = pool.map(fn).map(v => (typeof v === "number" && !Number.isNaN(v) ? v : null));
+  const ok = vals.filter(v => v != null);
+  if (!ok.length) return [];
+  const t = dir > 0 ? Math.max(...ok) : Math.min(...ok);
+  return pool.filter((c, i) => vals[i] === t);
+}
+// "Xelent" / "Xelent and Kompiak" / "Everyone", plus a verb that agrees ("has" / "have").
+function who(cs, one = "has", many = "have") { return [cs.length === C.length && C.length > 1 ? "Everyone" : list(cs), " ", cs.length === 1 ? one : (cs.length === C.length ? one : many)]; }
+// Competition ranking: ties share a place ("=1st"), the next place skips (1, 1, 3).
+function place(c, fn) {
+  const v = fn(c), above = C.filter(o => fn(o) > v).length, tied = C.filter(o => fn(o) === v).length > 1;
+  const n = above + 1, sfx = n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th";
+  return (tied ? "=" : "") + n + sfx;
+}
+const achTotal = c => c.achievements.reduce((s, a) => s + a.count, 0);
+const rares = c => realGear(c).filter(g => ["RARE", "EPIC", "LEGENDARY"].includes(g.quality)).length;
+const epics = c => realGear(c).filter(g => ["EPIC", "LEGENDARY"].includes(g.quality)).length;
+const avgGear = c => { const v = realGear(c).map(g => g.ilvl).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+const ENCH_SLOTS = ["back", "chest", "wrist", "hand", "foot", "weapon", "offhand"];
+const enchantable = c => c.gear.filter(g => ENCH_SLOTS.includes(g.slot) && !(g.slot === "offhand" && !/Shield/i.test(`${g.type} ${g.invType}`)));
+const enchanted = c => enchantable(c).filter(g => g.enchants.length).length;
+const minDur = c => { const d = c.gear.filter(g => g.durability).map(durPct); return d.length ? Math.round(Math.min(...d) * 100) : null; };
+const profTotal = c => c.professions.reduce((s, p) => s + p.skill, 0);
+const honoredPlus = c => c.reputations.filter(r => r.tier >= 5).length;
+const talentPts = c => c.specs.reduce((s, x) => s + x.points, 0);
 {
   const tanks = C.filter(c => role(c) === "tank"), heals = C.filter(c => role(c) === "heal"), dps = C.filter(c => role(c) === "dps");
   const body = [];
@@ -624,9 +675,9 @@ function list(chars, fn) { const out = []; chars.forEach((c, i) => { if (i) out.
   body.push(" Damage: ", list(dps), ".");
   read(tanks.length && (heals.length) ? "good" : "warn", "Dungeon line-up", ...body);
 
-  const lv = [...C].sort((a, b) => b.level - a.level), hi = lv[0], lo = lv[lv.length - 1], gap = hi.level - lo.level;
-  read(gap <= 2 ? "good" : "warn", `Levels ${lo.level} to ${hi.level}`,
-    gap === 0 ? "Everyone is the same level." : [nameEl(hi), ` leads at ${hi.level}; `, nameEl(lo), ` is ${gap} level${gap > 1 ? "s" : ""} behind.`],
+  const his = best(c => c.level), los = best(c => c.level, -1), gap = his[0].level - los[0].level;
+  read(gap <= 2 ? "good" : "warn", `Levels ${los[0].level} to ${his[0].level}`,
+    gap === 0 ? "Everyone is the same level." : [list(his), his.length > 1 ? ` share the lead at ${his[0].level}; ` : ` leads at ${his[0].level}; `, list(los), ` ${los.length > 1 ? "are" : "is"} ${gap} level${gap > 1 ? "s" : ""} behind.`],
     gap > 2 ? " Content picked for the leader will be hard for the trailing characters." : " Close enough to quest together.");
 
   const repair = C.map(c => ({ c, low: c.gear.filter(g => durPct(g) < 0.5) })).filter(x => x.low.length);
@@ -637,13 +688,10 @@ function list(chars, fn) { const out = []; chars.forEach((c, i) => { if (i) out.
     }));
   } else read("good", "Repairs", "Nobody has gear under half durability.");
 
-  const ilv = [...C].sort((a, b) => ilvl(b) - ilvl(a));
-  const rares = c => realGear(c).filter(g => ["RARE", "EPIC", "LEGENDARY"].includes(g.quality)).length;
-  const mostRare = [...C].sort((a, b) => rares(b) / realGear(b).length - rares(a) / realGear(a).length)[0];
-  const worstG = ilv[ilv.length - 1];
+  const topI = best(ilvl), lowI = best(ilvl, -1), mostRare = best(rares);
   read("", "Best and worst geared",
-    nameEl(ilv[0]), ` has the highest item level (${ilvl(ilv[0])}). `, nameEl(mostRare), ` wears the most blues or better (${rares(mostRare)} of ${realGear(mostRare).length}). `,
-    nameEl(worstG), ` is lowest at ${ilvl(worstG)}`, rares(worstG) <= 2 ? `, with mostly green items.` : ".");
+    who(topI), ` the highest item level (${ilvl(topI[0])}). `, who(mostRare, "wears", "wear"), ` the most blues or better (${rares(mostRare[0])}). `,
+    topI.length === C.length ? "" : [list(lowI), ` ${lowI.length > 1 ? "are" : "is"} lowest at ${ilvl(lowI[0])}`, lowI.every(c => rares(c) <= 2) ? `, with mostly green items.` : "."]);
 
   const empties = C.map(c => ({ c, e: emptySlots(c) })).filter(x => x.e.length);
   if (empties.length) read("warn", "Empty gear slots", ...empties.flatMap((x, i) => [i ? " " : "", nameEl(x.c), ": " + [...new Set(x.e.map(s => SLOT_NAME[s].toLowerCase()))].join(", ") + "."]));
@@ -662,10 +710,21 @@ function list(chars, fn) { const out = []; chars.forEach((c, i) => { if (i) out.
     missing.length ? `Nobody has ${missing.join(", ")}. ` : "",
     dupes.length ? `Doubled up: ${dupes.join(", ")}.` : "");
 
-  const hk = [...C].sort((a, b) => b.hk - a.hk)[0], pets = [...C].sort((a, b) => b.pets.length - a.pets.length)[0];
-  const achTotal = c => c.achievements.reduce((s, a) => s + a.count, 0);
-  const ach = [...C].sort((a, b) => achTotal(b) - achTotal(a))[0];
-  read("", "Bragging rights", nameEl(hk), ` has the most honorable kills (${hk.hk}). `, nameEl(pets), ` has the most pets (${pets.pets.length}). `, nameEl(ach), ` leads on achievements (${achTotal(ach)}).`);
+  const hk = best(c => +c.hk), pets = best(c => c.pets.length), ach = best(achTotal);
+  read("", "Bragging rights", who(hk), ` the most honorable kills (${hk[0].hk}). `, who(pets), ` the most pets (${pets[0].pets.length}). `, who(ach, "leads", "share the lead"), ` on achievements (${achTotal(ach[0])}).`);
+
+  // Records: the strongest number in the party for a handful of stats, credited to everyone tied on it.
+  const REC = [["Health", c => c.stats.HEALTH], ["Armor", c => c.stats.ARMOR], ["Attack power", c => c.stats.ATTACKPOWER], ["Spell power", c => c.stats.SPELLPOWER], ["Crit", c => c.stats.CRITICALSTRIKE, 1], ["Dodge", c => c.stats.DODGE, 1], ["Mana regen", c => c.stats.MANAREGEN]];
+  read("", "Party records", ...REC.flatMap(([l, fn, pct], i) => {
+    const w = best(fn); if (!w.length || !fn(w[0])) return [];
+    const v = fn(w[0]);
+    return [i ? " " : "", `${l}: `, list(w), ` (${pct ? v.toFixed(1) + "%" : Math.round(v).toLocaleString()}).`];
+  }));
+
+  const sum = fn => C.reduce((s, c) => s + (fn(c) || 0), 0);
+  read("good", "Party totals",
+    `${sum(c => c.level)} combined levels, ${sum(dungeonsDone)} dungeon clears, ${sum(bossesDone)} raid bosses, ${sum(c => +c.hk)} honorable kills, ${sum(c => c.pets.length)} pets, ${sum(achTotal)} achievements. `,
+    `${sum(rares)} blue-or-better items and ${sum(epics)} epics equipped across ${sum(c => realGear(c).length)} slots; ${sum(profTotal).toLocaleString()} profession skill points between you.`);
 
   const plan = dungeonPlan();
   if (plan.next.length) read("", "Next dungeon", `${plan.next[0].name}`, plan.need(plan.next[0]).length === C.length ? ", which nobody has done yet." : [", still needed by ", list(plan.need(plan.next[0])), "."],
@@ -697,8 +756,9 @@ function dungeonPlan() {
     }));
     if (catchup.length) R("warn", "Catch-up runs", ...catchup.flatMap((x, i) => [i ? " " : "", nameEl(x.c), " still needs " + x.list.map(d => d.name).join(", ") + "."]), " Everyone else has these done.");
     else R("good", "Catch-up runs", "Nobody is behind. Everyone has done every dungeon before the next group run.");
-    const lead = [...C].sort((a, b) => dungeonsDone(b) - dungeonsDone(a))[0];
-    R("", "Most dungeons cleared", nameEl(lead), ` with ${dungeonsDone(lead)} of ${all.length}. `, `${all.filter(d => need(d).length === C.length).length} dungeons nobody in the group has done yet.`);
+    const lead = best(dungeonsDone), n = dungeonsDone(lead[0]);
+    R("", "Most dungeons cleared", lead.length === C.length ? `Everyone is level on ${n} of ${all.length}. ` : [list(lead), lead.length > 1 ? ` are tied with ${n} of ${all.length}. ` : ` with ${n} of ${all.length}. `],
+      `${all.filter(d => need(d).length === C.length).length} dungeons nobody in the group has done yet.`);
   }
 
   bars($("dun-bars"), C.map(c => ({ label: c.name, value: dungeonsDone(c), color: cc(c) })), all.length || 1, v => `${v}/${all.length}`);
@@ -749,6 +809,12 @@ function activityByDay(c) {
   for (const l of levelUps(c)) add(l.date, `Level ${l.from} → ${l.to}`);
   return m;
 }
+// Days with anything recorded in the last n days (ending on the fetch day).
+function activeDays(c, n) {
+  const end = new Date(D.fetched); end.setHours(0, 0, 0, 0);
+  const keys = new Set(Array.from({ length: n }, (_, i) => { const d = new Date(end); d.setDate(d.getDate() - i); return dayKey(d); }));
+  return Object.keys(activityByDay(c)).filter(k => keys.has(k)).length;
+}
 function firstSeen(c) { const t = [...(c.journey || []).map(e => e.time), ...sessions(c).map(s => s.seen)].sort()[0]; return t ? new Date(t) : null; }
 {
   const today = new Date(D.fetched); today.setHours(0, 0, 0, 0);
@@ -771,11 +837,11 @@ function firstSeen(c) { const t = [...(c.journey || []).map(e => e.time), ...ses
   const R = (sev, title, ...body) => $("act-reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null, h("h3", null, title), h("p", null, ...body))));
   const last7 = new Set(days.slice(-7).map(dayKey));
   const active7 = c => Object.keys(byDay[c.slug]).filter(k => last7.has(k)).length;
-  const act = [...C].sort((a, b) => active7(b) - active7(a) || new Date(b.updated) - new Date(a.updated));
-  R("good", "Most active this week", nameEl(act[0]), ` was active on ${active7(act[0])} of the last 7 days. `,
-    ...act.slice(1).flatMap((c, i) => [i ? ", " : "Then ", nameEl(c), ` ${active7(c)}`]), ".");
-  const quiet = [...C].sort((a, b) => new Date(a.updated) - new Date(b.updated))[0];
-  R(new Date(D.fetched) - new Date(quiet.updated) > 2 * 864e5 ? "warn" : "", "Quietest", nameEl(quiet), ` last played ${ago(quiet.updated)} (${new Date(quiet.updated).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}).`);
+  const topA = best(active7), rest = [...C].filter(c => !topA.includes(c)).sort((a, b) => active7(b) - active7(a));
+  R("good", "Most active this week", list(topA), ` ${topA.length > 1 ? "were each" : "was"} active on ${active7(topA[0])} of the last 7 days. `,
+    ...rest.flatMap((c, i) => [i ? ", " : "Then ", nameEl(c), ` ${active7(c)}`]), rest.length ? "." : "");
+  const quiet = best(c => new Date(c.updated).getTime(), -1), q0 = quiet[0];
+  R(new Date(D.fetched) - new Date(q0.updated) > 2 * 864e5 ? "warn" : "", "Quietest", list(quiet), ` last played ${ago(q0.updated)} (${new Date(q0.updated).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}).`);
 
   const usual = C.map(c => {
     const hrs = sessions(c).map(s => new Date(s.seen).getHours()).sort((a, b) => a - b);
@@ -802,6 +868,117 @@ function firstSeen(c) { const t = [...(c.journey || []).map(e => e.time), ...ses
   $("pace-note").textContent = "Levels per day since each friend's last class milestone (level 25 for now), so everyone is measured over the same stretch of leveling.";
   bars($("pace-bars"), pace.map(p => ({ label: p.c.name, value: +p.v.toFixed(2), color: cc(p.c) })), Math.max(...pace.map(p => p.v)) || 1, v => v.toFixed(1));
   $("pace-bars").querySelectorAll(".track").forEach((t, i) => { if (pace[i].from) t.title = `${pace[i].c.name}: ${pace[i].c.level - pace[i].from.lvl} levels ${pace[i].from.why}`; });
+}
+
+/* ------------------------------------------------ tips per adventurer */
+// Class milestones, Classic rules. "q" = a quest/trainer unlock worth a reminder for a few levels after it opens.
+const MILESTONE = {
+  warrior: [[30, "Berserker Stance", "the level-30 quest from your warrior trainer unlocks it (Berserker Rage, Intercept; Whirlwind at 36).", "q"], [40, "Plate Mail", "warriors learn to wear plate at 40.", ""]],
+  hunter: [[30, "Feign Death", "the hunter's escape button and threat drop; train it.", "q"], [40, "Mail armor and Volley", "hunters learn mail at 40, so mail drops become upgrades.", ""]],
+  druid: [[30, "Travel Form and Tranquility", "both train at 30.", "q"], [40, "Dire Bear Form and Innervate", "a big tanking upgrade and the best mana tool for your healer (or yourself).", ""]],
+  warlock: [[30, "Felhunter", "the level-30 warlock quest. Devour Magic and Spell Lock are excellent in dungeons.", "q"], [40, "Felsteed", "warlocks get a class mount at 40, so no need to buy one.", ""]],
+  paladin: [[30, "Divine Intervention", "trains at 30; saves the healer when a pull goes wrong.", "q"], [40, "Warhorse and Plate Mail", "paladins get a class mount and plate at 40.", ""]],
+  shaman: [[40, "Chain Heal and Mail armor", "both arrive at 40.", ""]],
+  rogue: [[20, "Poisons", "the level-20 rogue quest; poisons are a large share of rogue damage.", "q"]],
+  mage: [], priest: [],
+};
+const CLASS_TIP = {
+  warrior: ["Keep Battle Shout up and open with Charge", "the shout buffs the whole party's attack power, and Charge starts you with rage."],
+  hunter: ["Keep the pet fed and happy", "an unhappy pet deals less damage and loses loyalty. Tame new beasts to learn abilities, then teach them at the pet trainer."],
+  druid: ["You can cover any role", "bear for an emergency tank, Rebirth if the healer dies. Carry a few cheap reagents for it."],
+  warlock: ["Soulstone the healer before risky pulls", "and hand out Healthstones. A soul bag keeps shards from eating your bags."],
+  paladin: ["Keep a Blessing on every party member", "they last 5 minutes and cost almost nothing."],
+  mage: ["Conjure food and water for the party", "it saves everyone gold and downtime between pulls."],
+  priest: ["Power Word: Fortitude on the whole party", "and keep Shield ready for the tank's first seconds of a pull."],
+  rogue: ["Sap and Kick win dungeon pulls", "open with Sap on the most dangerous add, Kick the casters."],
+  shaman: ["Drop totems for the party, not just yourself", "Strength of Earth for melee, Mana Spring for casters."],
+};
+const ROLE_TIP = {
+  tank: { paladin: ["Keep Righteous Fury on", "paladin threat is far too low without it, and there is no taunt to win a mob back."], warrior: ["Stay in Defensive Stance with a shield", "Sunder Armor and Taunt keep mobs off the healer."], druid: ["Bear Form with Maul and Demoralizing Roar", "Growl to pull back loose mobs."] },
+  heal: { druid: ["Rejuvenation on the tank before the pull", "then Healing Touch; drink between pulls."], priest: ["Renew and Shield early, Flash Heal sparingly", "it burns mana fast."], paladin: ["Flash of Light for most healing", "Holy Light only for big hits."], shaman: ["Lesser Healing Wave for spikes", "Healing Wave when mana is fine."] },
+};
+function tipsFor(c) {
+  const T = [], add = (sev, title, ...body) => T.push({ sev, title, body });
+  const lvl = c.level, sp = mainSpec(c), spent = talentPts(c), r = role(c);
+  const maxLvl = Math.max(...C.map(x => x.level));
+
+  // talents and role
+  if (spent < Math.max(0, lvl - 9)) add("bad", `${lvl - 9 - spent} unspent talent point${lvl - 9 - spent > 1 ? "s" : ""}`, "open the talent pane and spend them.");
+  if (c.role === "heal" && !HEAL.includes(sp.name)) add("warn", "Healer role, damage talents", `${sp.points} of ${spent} points are in ${sp.name}. A ${c.classSlug === "priest" ? "Holy or Discipline" : c.classSlug === "paladin" ? "Holy" : "Restoration"} build makes dungeon healing far easier, and a respec costs only 1 gold the first time.`);
+  if (c.role === "tank" && !TANK.includes(sp.name)) add("warn", "Tank role, damage talents", `${sp.points} of ${spent} points are in ${sp.name}. A defensive build would make tanking smoother.`);
+
+  // gear
+  const empty = emptySlots(c);
+  if (empty.length) add("bad", "Empty slots", [...new Set(empty.map(s => SLOT_NAME[s].toLowerCase()))].join(", "), ". Even a vendor green beats nothing.");
+  const lowD = c.gear.filter(g => durPct(g) < .5);
+  if (lowD.length) add(lowD.some(g => durPct(g) < .25) ? "bad" : "warn", "Repair", `${lowD.length} item${lowD.length > 1 ? "s" : ""} under half durability. Repair before the next dungeon.`);
+  const weak = realGear(c).filter(g => g.ilvl != null && g.invType !== "Relic").sort((a, b) => a.ilvl - b.ilvl)[0];
+  if (weak && weak.ilvl < lvl - 5) add("warn", `Upgrade the ${SLOT_NAME[weak.slot].toLowerCase()}`, `${weak.name} is item level ${weak.ilvl}, ${lvl - weak.ilvl} below your level. Quest rewards or the auction house will beat it.`);
+  else if (weak) add("good", "No weak slot", `lowest item is ${weak.name} at ${weak.ilvl}, close to your level.`);
+  const greens = realGear(c).length - rares(c);
+  if (greens > realGear(c).length / 2) add("", `${greens} of ${realGear(c).length} items are green or worse`, "dungeon blues are the fastest way to close that gap.");
+  const ench = enchantable(c), ne = enchanted(c), enchanters = C.filter(o => o !== c && o.professions.some(p => p.name === "Enchanting"));
+  if (ench.length && ne === 0) add("", "No enchants yet", `none of your ${ench.length} enchantable items is enchanted. Cheap ones on chest, boots and weapon add up`, enchanters.length ? [", and ", list(enchanters), " can enchant."] : ".");
+  else if (ench.length) add("good", "Enchanted", `${ne} of ${ench.length} enchantable items.`);
+
+  // professions
+  const prof = n => c.professions.find(p => p.name === n);
+  for (const p of c.professions) {
+    if (p.max && p.max < 300 && p.skill >= p.max - 5) add("warn", `Train ${p.name}`, `${p.skill}/${p.max}: at the rank cap, so skill-ups have stopped.`);
+    else if (p.max === 225 && p.skill >= 200 && lvl >= 35) add("good", `${p.name}: Artisan ready`, "skill 200 and level 35 unlock the Artisan rank (cap 300). Find the Artisan trainer.");
+    else if (!SECONDARY.includes(p.name) && p.skill < 100 && lvl >= 25)
+      add("", `${p.name} is only ${p.skill}`, p.name === "Enchanting" ? "disenchant your own and the party's spare greens to catch up." : ["Mining", "Herbalism", "Skinning"].includes(p.name) ? "gather while questing; it levels fast." : "craft cheap items in bulk to catch up with your level.");
+  }
+  if (!prof("First Aid")) add(c.classSlug === "warrior" ? "warn" : "", "Learn First Aid", "bandages heal without mana and cut downtime between pulls. Any city has a trainer.");
+  else if (prof("First Aid").skill < lvl * 3 && c.classSlug === "warrior") add("", `First Aid ${prof("First Aid").skill}`, "bandages are your only heal; keep it near level × 4.");
+  const cook = prof("Cooking");
+  if (cook && cook.skill < 50 && lvl >= 25) add("", `Cooking ${cook.skill}`, "Well Fed food (Stamina and Spirit) helps in dungeons and levels quickly from meat you already loot.");
+  const GATHER = { Blacksmithing: "Mining", Engineering: "Mining", Alchemy: "Herbalism", Leatherworking: "Skinning" };
+  for (const [craft, gather] of Object.entries(GATHER)) if (prof(craft) && !prof(gather)) {
+    const sup = C.filter(o => o !== c && o.professions.some(p => p.name === gather));
+    if (sup.length) add("", `${craft} materials`, list(sup), ` ${sup.length > 1 ? "have" : "has"} ${gather}. Ask them for spare materials.`);
+  }
+
+  // dungeons
+  const all = dungeonList();
+  const missing = all.filter(d => !cleared(c, "dungeons", d.name) && C.some(o => o !== c && cleared(o, "dungeons", d.name)));
+  if (missing.length) add("warn", "Dungeons the party has done without you", missing.slice(0, 4).map(d => d.name).join(", "), missing.length > 4 ? ` and ${missing.length - 4} more.` : ".");
+  else if (all.length && dungeonsDone(c) === Math.max(...C.map(dungeonsDone))) add("good", "Dungeons up to date", `${dungeonsDone(c)} of ${all.length} cleared, level with the best in the party.`);
+
+  // reputation closest to its next tier
+  const rep = c.reputations.filter(x => x.tier < 7 && x.max > 0).sort((a, b) => b.value / b.max - a.value / a.max)[0];
+  const TIER = ["Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"];
+  if (rep && rep.value / rep.max >= .5) add("", `${rep.name} is ${Math.round(rep.value / rep.max * 100)}% to ${TIER[rep.tier + 1]}`, `${(rep.max - rep.value).toLocaleString()} reputation to go${rep.tier === 4 ? "; Honored gives a 10% vendor discount" : ""}.`);
+
+  // pace and activity
+  if (lvl < maxLvl - 2) add("warn", `${maxLvl - lvl} levels behind the leader`, "rested XP and the party's dungeon quests are the quickest way back.");
+  const idle = (new Date(D.fetched) - new Date(c.updated)) / 864e5;
+  if (idle > 3) add("warn", `Not seen for ${Math.floor(idle)} days`, "the party is moving on without you.");
+
+  // class milestones and habits
+  for (const [at, what, why, kind] of MILESTONE[c.classSlug] || []) {
+    if (at > lvl && at - lvl <= 6) add("class", `Level ${at}: ${what}`, `${at - lvl} level${at - lvl > 1 ? "s" : ""} to go; ${why}`);
+    else if (kind === "q" && lvl >= at && lvl - at <= 8) add("class", `${what} (since ${at})`, `make sure it's done: ${why}`);
+  }
+  if (lvl < 40 && lvl >= 32 && !["paladin", "warlock"].includes(c.classSlug)) add("class", "Save for your level-40 mount", "riding plus a mount costs roughly 100 gold (10% less at Honored with your home city).");
+  const rt = ROLE_TIP[r]?.[c.classSlug]; if (rt) add("class", rt[0], rt[1]);
+  const ct = CLASS_TIP[c.classSlug]; if (ct) add("class", ct[0], ct[1]);
+
+  const ORDER = { bad: 0, warn: 1, class: 2, "": 3, good: 4 };
+  return T.sort((a, b) => ORDER[a.sev] - ORDER[b.sev]);
+}
+function tipsList(c) {
+  return h("ul", { class: "tips-list" }, tipsFor(c).map(t => h("li", { class: t.sev || null }, h("span", { class: "dot", "aria-hidden": "true" }),
+    h("div", null, h("b", null, t.title), ": ", ...t.body))));
+}
+const RANKS = [["level", c => c.level], ["item level", ilvl], ["dungeons", dungeonsDone], ["blues", rares], ["crafting", profTotal], ["active days", c => activeDays(c, 7)], ["achievements", achTotal]];
+function rankChips(c) {
+  return h("div", { class: "ranks" }, RANKS.map(([l, fn]) => { const p = place(c, fn); return h("span", { class: /^=?1st$/.test(p) ? "first" : null, title: `${c.name}: ${fn(c)} ${l}` }, h("b", null, p), " ", l); }));
+}
+for (const c of C) {
+  $("advice").append(h("div", { class: "card", style: `--cc:${cc(c)}` },
+    h("div", { class: "adv-head" }, h("img", { src: c.avatar, alt: "" }), h("div", null, h("div", { class: "nm" }, c.name), h("div", { class: "sub" }, `Level ${c.level} ${c.class} · ${mainSpec(c).name} · ${ROLE_LABEL[role(c)]}`))),
+    rankChips(c), tipsList(c)));
 }
 
 /* ------------------------------------------------ level / ilvl bars */
@@ -843,21 +1020,25 @@ function matrix(table, headCells, groups) {
   const hc = C.map(c => h("th", { style: `color:${cc(c)}` }, c.name));
   const S = (k) => c => c.stats[k];
   const power = c => c.stats.MANA != null ? ["Mana", c.stats.MANA] : c.stats.RAGE != null ? ["Rage", c.stats.RAGE] : c.stats.ENERGY != null ? ["Energy", c.stats.ENERGY] : ["", null];
-  const achTotal = c => c.achievements.reduce((s, a) => s + a.count, 0);
   const defs = [
     ["General", [["Level", c => c.level], ["Item level", ilvl], ["Health", S("HEALTH")], ["Mana", S("MANA"), { noTop: true }]]],
     ["Attributes", [["Strength", S("STRENGTH")], ["Agility", S("AGILITY")], ["Stamina", S("STAMINA")], ["Intellect", S("INTELLECT")], ["Spirit", S("SPIRIT")]]],
     ["Offense", [["Attack power", S("ATTACKPOWER")], ["Melee DPS", S("ATTACKDPS"), { dec: 1 }], ["Ranged AP", S("RANGEDATTACKPOWER")], ["Spell power", S("SPELLPOWER")], ["Crit", S("CRITICALSTRIKE"), { pct: 1 }], ["Spell crit", S("SPELLCRIT"), { pct: 1 }]]],
     ["Defense", [["Armor", S("ARMOR")], ["Dodge", S("DODGE"), { pct: 1 }], ["Parry", S("PARRY"), { pct: 1 }], ["Block", S("BLOCK"), { pct: 1 }]]],
-    ["Extras", [["Honorable kills", c => c.hk], ["Pets", c => c.pets.length], ["Achievements", achTotal], ["Dungeons cleared", dungeonsDone], ["Raid bosses", bossesDone], ["Talent points", c => c.specs.reduce((s, x) => s + x.points, 0)]]],
+    ["Gear", [["Average item level", avgGear, { dec: 1 }], ["Blues or better", rares], ["Epics", epics], ["Enchanted items", enchanted], ["Lowest durability", minDur, { pctInt: 1 }]]],
+    ["Crafting and standing", [["Profession skill total", profTotal], ["Professions", c => c.professions.length], ["Reputations Honored+", honoredPlus]]],
+    ["Activity", [["Active days, last 7", c => activeDays(c, 7)], ["Active days, last 21", c => activeDays(c, 21)], ["Tracked sessions", c => sessions(c).length]]],
+    ["Extras", [["Honorable kills", c => +c.hk], ["Pets", c => c.pets.length], ["Achievements", achTotal], ["Dungeons cleared", dungeonsDone], ["Raid bosses", bossesDone], ["Talent points", talentPts]]],
   ];
+  const ALWAYS = ["Honorable kills", "Pets", "Achievements", "Dungeons cleared", "Raid bosses", "Epics", "Enchanted items", "Active days, last 7", "Active days, last 21", "Tracked sessions"];
   const groups = defs.map(([title, rows]) => ({
     title, rows: rows.map(([label, fn, o = {}]) => {
       const vals = C.map(c => { const v = fn(c); return typeof v === "number" ? v : null; });
-      if (vals.every(v => v == null || v === 0) && !["Honorable kills", "Pets", "Achievements", "Dungeons cleared", "Raid bosses"].includes(label)) return null;
-      const top = Math.max(...vals.filter(v => v != null));
-      return h("tr", null, h("td", null, label), vals.map(v => h("td", { class: v != null && v === top && !o.noTop && vals.filter(x => x === top).length < C.length ? "top-val" : null },
-        v == null ? h("span", { class: "none" }, "–") : o.pct ? v.toFixed(1) + "%" : o.dec ? v.toFixed(o.dec) : Math.round(v).toLocaleString())));
+      if (vals.every(v => v == null || v === 0) && !ALWAYS.includes(label)) return null;
+      // Every value equal to the best gets the marker, so a tie credits all of them (unless the whole party is level).
+      const top = Math.max(...vals.filter(v => v != null)), nTop = vals.filter(x => x === top).length;
+      return h("tr", null, h("td", null, label), vals.map(v => h("td", { class: v != null && v === top && top !== 0 && !o.noTop && nTop < C.length ? "top-val" : null },
+        v == null ? h("span", { class: "none" }, "–") : o.pct ? v.toFixed(1) + "%" : o.pctInt ? v + "%" : o.dec ? v.toFixed(o.dec) : Math.round(v).toLocaleString())));
     }).filter(Boolean),
   }));
   matrix($("stat-table"), hc, groups);
@@ -1041,7 +1222,7 @@ function select(slug, scroll) {
   sh.style.setProperty("--cc", cc(c));
   sh.dataset.class = c.classSlug;
   const sp = [...c.specs].sort((a, b) => b.points - a.points);
-  const achTotal = c.achievements.reduce((s, a) => s + a.count, 0);
+  const achN = achTotal(c);
   const head = h("div", { class: "sheet-head", id: "sheet-head" },
     h("span", { class: "aura", "aria-hidden": "true" }), sigil(c.classSlug, "big"),
     h("div", { class: "eyebrow" }, `${c.faction} · ${c.ruleset || ""} realm`),
@@ -1052,7 +1233,9 @@ function select(slug, scroll) {
       h("span", { class: "chip" }, "item level ", h("b", null, ilvl(c))),
       h("span", { class: "chip" }, "role ", h("b", null, ROLE_LABEL[role(c)])),
       h("span", { class: "chip" }, "HKs ", h("b", null, c.hk)),
-      h("span", { class: "chip" }, "achievements ", h("b", null, achTotal)),
+      h("span", { class: "chip" }, "achievements ", h("b", null, achN)),
+      h("span", { class: "chip" }, "dungeons ", h("b", null, dungeonsDone(c))),
+      h("span", { class: "chip" }, "blues ", h("b", null, rares(c))),
       h("span", { class: "chip" }, "armory updated ", h("b", null, ago(c.updated)))),
     h("div", null, h("a", { href: c.armoryUrl, target: "_blank", rel: "noopener" }, "Open in the official Armory ↗")));
 
@@ -1113,7 +1296,7 @@ function select(slug, scroll) {
   // burst once the smooth scroll has mostly landed, anchored to the header so it moves with the page
   if (scroll && window.FX) setTimeout(() => window.FX.summon(head, cc(c), c.classSlug), 420);
   if (window.FX) setTimeout(() => window.FX.aura(doll.querySelector(".render"), c.classSlug));
-  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats)), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
+  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-tips", style: `--cc:${cc(c)}` }, h("h3", null, "Tips and party rank"), rankChips(c), tipsList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
   if (scroll) $("sheet-sec").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
 addEventListener("hashchange", () => { if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true); });
