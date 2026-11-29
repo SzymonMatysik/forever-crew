@@ -1,0 +1,853 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><style>:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<title>Forever Party Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans+SC:wght@500;700;800&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+/* Layout: raid-frame roster on top, then a ledger of party-wide reads, then one character sheet at a time.
+   Deliberately dark-only: WoW item-quality colors are designed for dark tooltips. */
+:root {
+  color-scheme: dark;
+  --bg: #0e1015;
+  --panel: #161920;
+  --panel-2: #1d212a;
+  --line: #2a2f3b;
+  --fg: #e8e5dd;
+  --muted: #9b9ea9;
+  --faint: #6b6f7b;
+  --accent: #c9a45c;
+  --good: #5fcf7a;
+  --warn: #e6a740;
+  --bad: #ec5f57;
+  --q-poor: #9d9d9d; --q-common: #f0f0f0; --q-uncommon: #1eff00; --q-rare: #3a8ff0; --q-epic: #b45cf5; --q-legendary: #ff8000;
+  --display: "Alegreya Sans SC", "Trebuchet MS", system-ui, sans-serif;
+  --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
+  --r: 10px;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.45 var(--body); }
+a { color: var(--accent); }
+img { max-width: 100%; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: .01em; }
+h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); line-height: 1.05; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.1rem; }
+.eyebrow { font-family: var(--display); font-size: .82rem; letter-spacing: .12em; color: var(--accent); text-transform: lowercase; }
+.muted { color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; }
+section { display: grid; gap: 16px; min-width: 0; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.sec-head p { margin: 0; color: var(--muted); font-size: .95rem; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; justify-content: space-between; }
+.top .meta { color: var(--muted); font-size: .95rem; display: grid; gap: 2px; text-align: right; }
+@media (max-width: 640px) { .top .meta { text-align: left; } }
+
+/* roster: raid frames */
+.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px; }
+.frame { --cc: var(--fg); position: relative; display: grid; grid-template-columns: 52px 1fr; gap: 4px 12px; align-items: center; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); color: inherit; text-decoration: none; text-align: left; font: inherit; cursor: pointer; overflow: hidden; }
+.frame::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--cc) 16%, transparent), transparent 70%); pointer-events: none; }
+.frame:hover, .frame:focus-visible { border-color: var(--cc); outline: none; }
+.frame[aria-current="true"] { border-color: var(--cc); box-shadow: 0 0 0 1px var(--cc) inset; }
+.frame img.av { width: 52px; height: 52px; border-radius: 8px; border: 2px solid var(--cc); grid-row: span 2; position: relative; }
+.frame .nm { font-family: var(--display); font-size: 1.2rem; font-weight: 800; color: var(--cc); line-height: 1.1; position: relative; }
+.frame .sub { font-size: .9rem; color: var(--muted); position: relative; line-height: 1.25; }
+.frame .stats { grid-column: 1 / -1; display: flex; gap: 14px; position: relative; margin-top: 6px; font-size: .9rem; }
+.frame .stats b { font-size: 1.15rem; color: var(--fg); }
+.frame .stats span { color: var(--muted); }
+.qbar { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; position: relative; margin-top: 4px; }
+.qbar i { flex: 1; border-radius: 2px; }
+.role { position: absolute; top: 10px; right: 10px; font-family: var(--display); font-size: .78rem; letter-spacing: .06em; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--muted); background: var(--bg); }
+.role.tank { color: #8fb8ff; border-color: #33507d; }
+.role.heal { color: var(--good); border-color: #2c5e3a; }
+.role.dps { color: #ff9b8f; border-color: #6a3330; }
+
+/* party read */
+.reads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.read { display: grid; grid-template-columns: 10px 1fr; gap: 10px; padding: 12px 14px; background: var(--panel); border-radius: var(--r); border: 1px solid var(--line); }
+.read .dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 7px; background: var(--muted); }
+.read.good .dot { background: var(--good); } .read.warn .dot { background: var(--warn); } .read.bad .dot { background: var(--bad); }
+.read h3 { font-size: 1rem; }
+.read p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }
+.cn { font-weight: 700; }
+
+/* tables */
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font-family: var(--display); font-weight: 700; font-size: .95rem; }
+thead th { position: sticky; top: 0; background: var(--panel-2); }
+th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); }
+thead th:first-child { background: var(--panel-2); }
+td.top-val { color: var(--accent); font-weight: 700; }
+td.top-val::after { content: " ▲"; font-size: .7em; }
+td.group { font-family: var(--display); color: var(--accent); letter-spacing: .06em; background: var(--panel-2) !important; font-size: .85rem; }
+
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; align-content: start; }
+
+/* bar charts */
+.bars { display: grid; gap: 8px; }
+.bar-row { display: grid; grid-template-columns: 82px 1fr 44px; gap: 10px; align-items: center; font-size: .95rem; }
+.bar-row .lbl { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.track { height: 14px; background: var(--panel-2); border-radius: 3px; overflow: hidden; display: flex; }
+.track i { display: block; height: 100%; }
+.bar-row .v { text-align: right; font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 6px; vertical-align: -1px; }
+
+/* matrix cells */
+.cell { display: grid; gap: 3px; justify-items: end; }
+.mini { width: 72px; height: 4px; border-radius: 2px; background: var(--panel-2); overflow: hidden; }
+.mini i { display: block; height: 100%; background: var(--c, var(--accent)); }
+.st-0, .st-1 { color: var(--bad); } .st-2 { color: #e58a57; } .st-3 { color: #d8cf6a; } .st-4 { color: #7ad36b; } .st-5 { color: #4fd1a5; } .st-6 { color: #55c1e8; } .st-7 { color: #b48cff; }
+.none { color: var(--faint); }
+.flag { color: var(--warn); font-size: .8rem; }
+.yes { font-weight: 800; }
+.cal { display: grid; gap: 8px; }
+.cal-row { display: grid; grid-template-columns: 82px 1fr; gap: 10px; align-items: center; }
+.cal-row .lbl { font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.cal-days { display: grid; grid-template-columns: repeat(21, minmax(0, 1fr)); gap: 3px; }
+.cal-days > * { aspect-ratio: 1; max-width: 100%; border-radius: 3px; border: 0; padding: 0; background: var(--panel-2); }
+.cal-days button { background: color-mix(in srgb, var(--cc) var(--p), var(--panel-2)); cursor: pointer; }
+.cal-days button:focus-visible { outline: 2px solid var(--fg); }
+.cal-axis { display: flex; justify-content: space-between; font-size: .8rem; color: var(--faint); margin-left: 92px; }
+.jrny { display: grid; gap: 4px; max-height: 380px; overflow-y: auto; }
+.jev { display: grid; grid-template-columns: 64px 28px 1fr; gap: 8px; align-items: center; font-size: .92rem; padding: 3px 0; border-bottom: 1px solid var(--line); }
+.jev:last-child { border-bottom: 0; }
+.jev img, .jev .ph { width: 28px; height: 28px; border-radius: 5px; background: var(--panel-2); }
+.jev .d { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .85rem; }
+.jev small { display: block; color: var(--muted); font-size: .8rem; }
+.tag { font-family: var(--display); font-size: .75rem; letter-spacing: .06em; padding: 0 7px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); margin-left: 8px; }
+tr.untouched td:first-child { color: var(--muted); }
+
+/* character sheet */
+.picker { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { --cc: var(--fg); display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); font: 700 1rem var(--display); cursor: pointer; }
+.pick img { width: 28px; height: 28px; border-radius: 50%; }
+.pick[aria-pressed="true"] { border-color: var(--cc); color: var(--cc); background: color-mix(in srgb, var(--cc) 12%, var(--panel)); }
+.pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet { --cc: var(--fg); display: grid; gap: 16px; }
+.sheet-head { position: relative; overflow: hidden; border-radius: var(--r); border: 1px solid var(--line); background: var(--panel); padding: 20px; display: grid; gap: 6px; }
+.sheet-head::after { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, color-mix(in srgb, var(--cc) 22%, transparent), transparent 60%); pointer-events: none; }
+.sheet-head > * { position: relative; z-index: 1; }
+.sheet-head h2 { font-size: clamp(1.8rem, 4vw, 2.4rem); color: var(--cc); }
+.sheet-head .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: .85rem; padding: 2px 10px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
+.chip b { color: var(--fg); }
+.doll { display: grid; grid-template-columns: 1fr minmax(0, 260px) 1fr; gap: 12px; align-items: start; }
+.doll .render { align-self: stretch; display: flex; align-items: end; justify-content: center; overflow: hidden; border-radius: var(--r); background: radial-gradient(ellipse at 50% 80%, color-mix(in srgb, var(--cc) 20%, var(--panel)), var(--bg) 70%); min-height: 300px; }
+.doll .render img { width: 140%; max-width: none; object-fit: contain; transform: translateY(8%); }
+.doll .weapons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px; }
+@media (max-width: 820px) { .doll { grid-template-columns: 1fr; } .doll .render { display: none; } }
+.slots { display: grid; gap: 6px; }
+.slot { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 6px 10px 6px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; min-width: 0; }
+.slot:hover, .slot:focus-visible { border-color: var(--q, var(--line)); outline: none; background: var(--panel-2); }
+.slot img, .slot .ph { width: 40px; height: 40px; border-radius: 6px; border: 2px solid var(--q, var(--line)); background: var(--bg); }
+.slot .t { min-width: 0; display: grid; }
+.slot .n { color: var(--q); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .s { font-size: .82rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .il { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; display: grid; justify-items: end; gap: 2px; }
+.slot .il small { font-weight: 500; font-size: .75rem; }
+.slot.empty { cursor: default; border-style: dashed; background: transparent; }
+.slot.empty .n { color: var(--faint); font-weight: 500; font-style: italic; }
+.dur-warn { color: var(--warn); } .dur-bad { color: var(--bad); }
+.ench { color: var(--good); }
+
+.talents { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.talent { display: grid; grid-template-columns: 32px 1fr; gap: 8px; align-items: center; font-size: .92rem; padding: 4px; border-radius: 6px; cursor: help; background: none; border: 0; color: inherit; font-family: inherit; text-align: left; }
+.talent:hover, .talent:focus-visible { background: var(--panel-2); outline: none; }
+.talent img { width: 32px; height: 32px; border-radius: 5px; border: 1px solid var(--line); }
+.talent small { color: var(--accent); font-variant-numeric: tabular-nums; }
+.spec-h { display: flex; align-items: center; gap: 10px; }
+.spec-h img { width: 28px; height: 28px; border-radius: 6px; }
+.kv { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: .95rem; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.kv .g { grid-column: 1 / -1; font-family: var(--display); color: var(--accent); letter-spacing: .06em; font-size: .85rem; margin-top: 6px; }
+.prof { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; }
+.prof img { width: 28px; height: 28px; border-radius: 5px; }
+.prof .track { height: 8px; margin-top: 3px; }
+.pets { display: flex; flex-wrap: wrap; gap: 6px; }
+.pets span { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 99px; background: var(--panel-2); font-size: .9rem; }
+.pets img { width: 24px; height: 24px; border-radius: 50%; }
+
+/* progress chart */
+.chart svg { width: 100%; height: auto; display: block; }
+.chart text { fill: var(--muted); font: 12px var(--body); }
+.empty-note { padding: 18px; border: 1px dashed var(--line); border-radius: var(--r); color: var(--muted); }
+.empty-note code { color: var(--fg); background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
+
+/* tooltip, styled after the in-game one */
+.tip { position: fixed; z-index: 50; width: min(320px, calc(100vw - 24px)); background: #07090dee; border: 1px solid #5b6173; border-radius: 6px; padding: 10px 12px; font-size: .92rem; line-height: 1.35; box-shadow: 0 8px 30px #000a; pointer-events: none; display: grid; gap: 1px; }
+.tip.pinned { pointer-events: auto; }
+.tip .tn { font-weight: 700; font-size: 1.05rem; color: var(--q); }
+.tip .row { display: flex; justify-content: space-between; gap: 12px; }
+.tip .y { color: #ffd100; } .tip .g { color: #1eff00; } .tip .m { color: #a7aab5; }
+.tip a { margin-top: 6px; font-size: .85rem; }
+footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; }
+@media (prefers-reduced-motion: no-preference) { .frame, .slot, .pick { transition: border-color .15s, background .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="eyebrow" id="region"></div>
+      <h1 id="group-name">Forever Party Ledger</h1>
+    </div>
+    <div class="meta" id="meta"></div>
+  </header>
+
+  <section id="roster-sec" aria-label="Party roster">
+    <div class="roster" id="roster"></div>
+  </section>
+
+  <section id="party-read">
+    <div class="sec-head"><h2>Party read</h2><p>What stands out across the group right now</p></div>
+    <div class="reads" id="reads"></div>
+  </section>
+
+  <section id="dungeons">
+    <div class="sec-head"><h2>Dungeons and raids</h2><p>From the Spelunker and Conqueror achievements. The Armory counts runs account-wide, so a run on an alt counts too.</p></div>
+    <div class="reads" id="dun-reads"></div>
+    <div class="grid2">
+      <div class="card" id="dun-card"><h3>Dungeons cleared</h3><div class="bars" id="dun-bars"></div></div>
+      <div class="card" id="raid-card"><h3>Raid bosses defeated</h3><div class="scroll" style="border:0;background:none"><table id="raid-table"></table></div></div>
+    </div>
+    <div class="scroll"><table id="dun-table"></table></div>
+  </section>
+
+  <section id="activity">
+    <div class="sec-head"><h2>Activity</h2><p>The Armory has no played time. This is built from tracked logins, dated achievements and level-ups.</p></div>
+    <div class="reads" id="act-reads"></div>
+    <div class="grid2">
+      <div class="card" id="cal-card"><h3>Last 21 days</h3><div class="cal" id="cal"></div><div class="legend" id="cal-legend"></div></div>
+      <div class="card" id="pace-card"><h3>Leveling pace</h3><div class="muted" id="pace-note"></div><div class="bars" id="pace-bars"></div></div>
+    </div>
+  </section>
+
+  <section id="compare">
+    <div class="sec-head"><h2>Side by side</h2><p>Best value in each row is marked ▲</p></div>
+    <div class="grid2">
+      <div class="card" id="lvl-card"><h3>Level and item level</h3><div class="bars" id="lvl-bars"></div><div class="bars" id="ilvl-bars"></div></div>
+      <div class="card" id="gear-card"><h3>Gear quality</h3><div class="bars" id="q-bars"></div><div class="legend" id="q-legend"></div></div>
+    </div>
+    <div class="scroll"><table id="stat-table"></table></div>
+  </section>
+
+  <section id="professions">
+    <div class="sec-head"><h2>Professions</h2><p id="prof-note"></p></div>
+    <div class="scroll"><table id="prof-table"></table></div>
+  </section>
+
+  <section id="reputation">
+    <div class="sec-head"><h2>Reputation</h2><p>Standing and progress toward the next tier</p></div>
+    <div class="scroll"><table id="rep-table"></table></div>
+  </section>
+
+  <section id="progress">
+    <div class="sec-head"><h2>Progress over time</h2><p id="prog-note"></p></div>
+    <div id="prog"></div>
+  </section>
+
+  <section id="sheet-sec">
+    <div class="sec-head"><h2>Character sheet</h2><p>Hover or tap an item for its tooltip</p></div>
+    <div class="picker" id="picker" role="group" aria-label="Choose character"></div>
+    <div class="sheet" id="sheet"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.ARMORY;
+if (!D) { document.querySelector(".wrap").textContent = "No data yet. Run python3 scripts/update.py first."; return; }
+const C = D.characters;
+
+const CLASS = { warrior: "#C69B6D", hunter: "#AAD372", druid: "#FF7C0A", warlock: "#8788EE", paladin: "#F48CBA", mage: "#3FC7EB", priest: "#F2F2F2", rogue: "#FFF468", shaman: "#2E8FFF" };
+const QUAL = ["POOR", "COMMON", "UNCOMMON", "RARE", "EPIC", "LEGENDARY"];
+const QVAR = q => `var(--q-${q.toLowerCase()})`;
+const TANK = ["Protection", "Feral Combat", "Guardian"];
+const HEAL = ["Restoration", "Holy", "Discipline"];
+const CAN_HEAL = ["druid", "paladin", "priest", "shaman"];
+const RELIC = ["druid", "paladin", "shaman"];
+const PRIMARY = ["Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "Leatherworking", "Mining", "Skinning", "Tailoring"];
+const SECONDARY = ["Cooking", "First Aid", "Fishing"];
+const SLOT_L = ["head", "neck", "shoulder", "back", "chest", "shirt", "tabard", "wrist"];
+const SLOT_R = ["hand", "waist", "leg", "foot", "leftFinger", "rightFinger", "leftTrinket", "rightTrinket"];
+const SLOT_W = ["weapon", "offhand", "ranged"];
+const SLOT_NAME = { head: "Head", neck: "Neck", shoulder: "Shoulder", back: "Back", chest: "Chest", shirt: "Shirt", tabard: "Tabard", wrist: "Wrist", hand: "Hands", waist: "Waist", leg: "Legs", foot: "Feet", leftFinger: "Finger", rightFinger: "Finger", leftTrinket: "Trinket", rightTrinket: "Trinket", weapon: "Main Hand", offhand: "Off Hand", ranged: "Ranged" };
+
+// tiny DOM helper: text only, never innerHTML with data
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") el.className = v;
+    else if (k === "style") el.style.cssText = v;
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k instanceof Node ? k : String(k));
+  return el;
+}
+const $ = id => document.getElementById(id);
+const cc = c => CLASS[c.classSlug] || "#ddd";
+const mainSpec = c => [...c.specs].sort((a, b) => b.points - a.points)[0] || { name: "—", points: 0 };
+const role = c => { const s = mainSpec(c).name; return TANK.includes(s) ? "tank" : HEAL.includes(s) ? "heal" : "dps"; };
+const ROLE_LABEL = { tank: "tank", heal: "healer", dps: "damage" };
+const ilvl = c => c.ilvlEquipped ?? c.ilvl;
+const gearBy = c => Object.fromEntries(c.gear.map(g => [g.slot, g]));
+const realGear = c => c.gear.filter(g => !["shirt", "tabard"].includes(g.slot));
+const nameEl = c => h("span", { class: "cn", style: `color:${cc(c)}` }, c.name);
+const fmtDate = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+function ago(iso) {
+  const ms = new Date(D.fetched) - new Date(iso), hr = ms / 36e5;
+  if (hr < 1) return "under an hour ago";
+  if (hr < 24) return `${Math.round(hr)} h ago`;
+  return `${Math.round(hr / 24)} d ago`;
+}
+function emptySlots(c) {
+  const g = gearBy(c), out = [];
+  for (const s of ["head", "neck", "shoulder", "back", "chest", "wrist", "hand", "waist", "leg", "foot", "leftFinger", "rightFinger", "leftTrinket", "rightTrinket", "weapon"]) if (!g[s]) out.push(s);
+  if (!g.offhand && g.weapon && g.weapon.invType !== "Two-Hand" && c.classSlug !== "hunter") out.push("offhand");
+  if (!g.ranged && !RELIC.includes(c.classSlug)) out.push("ranged");
+  return out;
+}
+const durPct = g => g.durability ? g.durability[0] / g.durability[1] : 1;
+
+/* ------------------------------------------------ header */
+$("region").textContent = `wow forever · ${D.region.toUpperCase()} · ${C[0]?.faction || ""}`;
+$("group-name").textContent = D.group;
+const avgLvl = C.reduce((s, c) => s + c.level, 0) / C.length;
+$("meta").append(
+  h("div", null, h("b", { class: "num" }, C.length), " adventurers · average level ", h("b", { class: "num" }, avgLvl.toFixed(1))),
+  h("div", null, "Armory data fetched ", fmtDate(D.fetched), " ", new Date(D.fetched).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }))
+);
+
+/* ------------------------------------------------ roster */
+for (const c of C) {
+  const sp = [...c.specs].sort((a, b) => b.points - a.points).map(s => `${s.name} ${s.points}`).join(" / ");
+  const gear = [...realGear(c)].sort((a, b) => QUAL.indexOf(b.quality) - QUAL.indexOf(a.quality));
+  const r = role(c);
+  $("roster").append(h("button", { class: "frame", style: `--cc:${cc(c)}`, "data-slug": c.slug, onclick: () => select(c.slug, true), "aria-label": `Open ${c.name}'s character sheet` },
+    h("img", { class: "av", src: c.avatar, alt: "" }),
+    h("div", { class: "nm" }, c.name),
+    h("div", { class: "sub" }, `${c.race} ${c.class}`, h("br"), sp),
+    h("span", { class: `role ${r}` }, ROLE_LABEL[r]),
+    h("div", { class: "stats" },
+      h("div", null, h("b", { class: "num" }, c.level), " ", h("span", null, "level")),
+      h("div", null, h("b", { class: "num" }, ilvl(c)), " ", h("span", null, "ilvl")),
+      h("div", { title: c.updated }, h("span", null, "seen " + ago(c.updated)))),
+    h("div", { class: "qbar", title: "Equipped item quality, best first" }, gear.map(g => h("i", { style: `background:${QVAR(g.quality)}` })))
+  ));
+}
+
+/* ------------------------------------------------ party read */
+function read(sev, title, ...body) { $("reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null, h("h3", null, title), h("p", null, ...body)))); }
+function list(chars, fn) { const out = []; chars.forEach((c, i) => { if (i) out.push(i === chars.length - 1 ? " and " : ", "); out.push(fn ? fn(c) : nameEl(c)); }); return out; }
+{
+  const tanks = C.filter(c => role(c) === "tank"), heals = C.filter(c => role(c) === "heal"), dps = C.filter(c => role(c) === "dps");
+  const body = [];
+  body.push("Tank: ", tanks.length ? list(tanks, c => [nameEl(c), ` (${mainSpec(c).name})`]) : "none", ". ");
+  if (heals.length) body.push("Healer: ", list(heals), ". ");
+  else {
+    const cand = C.filter(c => CAN_HEAL.includes(c.classSlug) && !tanks.includes(c))
+      .map(c => ({ c, pts: c.specs.filter(s => HEAL.includes(s.name)).reduce((a, s) => a + s.points, 0) }))
+      .sort((a, b) => b.pts - a.pts)[0];
+    body.push("No dedicated healer. ");
+    if (cand) body.push("Closest is ", nameEl(cand.c), cand.pts ? ` with ${cand.pts} points in a healing tree.` : ` (${cand.c.class} can heal).`);
+  }
+  body.push(" Damage: ", list(dps), ".");
+  read(tanks.length && (heals.length) ? "good" : "warn", "Dungeon line-up", ...body);
+
+  const lv = [...C].sort((a, b) => b.level - a.level), hi = lv[0], lo = lv[lv.length - 1], gap = hi.level - lo.level;
+  read(gap <= 2 ? "good" : "warn", `Levels ${lo.level} to ${hi.level}`,
+    gap === 0 ? "Everyone is the same level." : [nameEl(hi), ` leads at ${hi.level}; `, nameEl(lo), ` is ${gap} level${gap > 1 ? "s" : ""} behind.`],
+    gap > 2 ? " Content picked for the leader will be hard for the trailing characters." : " Close enough to quest together.");
+
+  const repair = C.map(c => ({ c, low: c.gear.filter(g => durPct(g) < 0.5) })).filter(x => x.low.length);
+  if (repair.length) {
+    read(repair.some(x => x.low.some(g => durPct(g) < 0.25)) ? "bad" : "warn", "Repairs needed", ...repair.flatMap((x, i) => {
+      const worst = [...x.low].sort((a, b) => durPct(a) - durPct(b))[0];
+      return [i ? " " : "", nameEl(x.c), `: ${x.low.length} item${x.low.length > 1 ? "s" : ""} under half durability (worst ${SLOT_NAME[worst.slot]} ${worst.durability[0]}/${worst.durability[1]}).`];
+    }));
+  } else read("good", "Repairs", "Nobody has gear under half durability.");
+
+  const ilv = [...C].sort((a, b) => ilvl(b) - ilvl(a));
+  const rares = c => realGear(c).filter(g => ["RARE", "EPIC", "LEGENDARY"].includes(g.quality)).length;
+  const mostRare = [...C].sort((a, b) => rares(b) / realGear(b).length - rares(a) / realGear(a).length)[0];
+  const worstG = ilv[ilv.length - 1];
+  read("", "Best and worst geared",
+    nameEl(ilv[0]), ` has the highest item level (${ilvl(ilv[0])}). `, nameEl(mostRare), ` wears the most blues or better (${rares(mostRare)} of ${realGear(mostRare).length}). `,
+    nameEl(worstG), ` is lowest at ${ilvl(worstG)}`, rares(worstG) <= 2 ? `, with mostly green items.` : ".");
+
+  const empties = C.map(c => ({ c, e: emptySlots(c) })).filter(x => x.e.length);
+  if (empties.length) read("warn", "Empty gear slots", ...empties.flatMap((x, i) => [i ? " " : "", nameEl(x.c), ": " + [...new Set(x.e.map(s => SLOT_NAME[s].toLowerCase()))].join(", ") + "."]));
+
+  const weak = C.map(c => { const g = [...realGear(c)].filter(x => x.invType !== "Relic" && x.ilvl != null).sort((a, b) => a.ilvl - b.ilvl)[0]; return { c, g }; }).filter(x => x.g);
+  read("", "Weakest slot to upgrade", ...weak.flatMap((x, i) => [i ? " " : "", nameEl(x.c), `: ${SLOT_NAME[x.g.slot]}, ${x.g.name} (ilvl ${x.g.ilvl}).`]));
+
+  const capped = C.flatMap(c => c.professions.filter(p => p.max && p.max < 300 && p.skill >= p.max - 5).map(p => ({ c, p })));
+  if (capped.length) read("warn", "Visit a trainer", ...capped.flatMap((x, i) => [i ? " " : "", nameEl(x.c), `: ${x.p.name} ${x.p.skill}/${x.p.max}.`]), " At or near the rank cap, so skill-ups stop until they train the next rank.");
+
+  const have = new Set(C.flatMap(c => c.professions.map(p => p.name)));
+  const missing = PRIMARY.filter(p => !have.has(p));
+  const dupes = PRIMARY.filter(p => C.filter(c => c.professions.some(x => x.name === p)).length > 1);
+  read(missing.length ? "" : "good", "Crafting coverage",
+    `${PRIMARY.length - missing.length} of ${PRIMARY.length} primary professions covered. `,
+    missing.length ? `Nobody has ${missing.join(", ")}. ` : "",
+    dupes.length ? `Doubled up: ${dupes.join(", ")}.` : "");
+
+  const hk = [...C].sort((a, b) => b.hk - a.hk)[0], pets = [...C].sort((a, b) => b.pets.length - a.pets.length)[0];
+  const achTotal = c => c.achievements.reduce((s, a) => s + a.count, 0);
+  const ach = [...C].sort((a, b) => achTotal(b) - achTotal(a))[0];
+  read("", "Bragging rights", nameEl(hk), ` has the most honorable kills (${hk.hk}). `, nameEl(pets), ` has the most pets (${pets.pets.length}). `, nameEl(ach), ` leads on achievements (${achTotal(ach)}).`);
+
+  const plan = dungeonPlan();
+  if (plan.next.length) read("", "Next dungeon", `${plan.next[0].name}`, plan.need(plan.next[0]).length === C.length ? ", which nobody has done yet." : [", still needed by ", list(plan.need(plan.next[0])), "."],
+    plan.catchup.length ? [" Catch-up runs first for ", list(plan.catchup.map(x => x.c)), ". See Dungeons below."] : "");
+}
+
+/* ------------------------------------------------ dungeons & raids */
+// Tier order (Novice → Experienced → Master) follows rising level, so list order is a fair "what's next".
+function dungeonList() { return (C.find(c => c.dungeons?.length)?.dungeons || []).flatMap(t => t.steps.map(s => ({ tier: t.name, name: s.name }))); }
+function cleared(c, kind, name) { return (c[kind] || []).some(t => t.steps.some(s => s.name === name && s.done)); }
+function dungeonsDone(c) { return (c.dungeons || []).reduce((n, t) => n + t.steps.filter(s => s.done).length, 0); }
+function bossesDone(c) { return (c.raids || []).reduce((n, t) => n + t.steps.filter(s => s.done).length, 0); }
+function dungeonPlan() {
+  const all = dungeonList();
+  const need = d => C.filter(c => !cleared(c, "dungeons", d.name));
+  const next = all.filter(d => need(d).length >= Math.ceil(C.length / 2)).slice(0, 3);
+  const cut = next.length ? all.indexOf(next[0]) : all.length;
+  const catchup = C.map(c => ({ c, list: all.slice(0, cut).filter(d => !cleared(c, "dungeons", d.name)) })).filter(x => x.list.length);
+  return { all, need, next, catchup };
+}
+{
+  const { all, need, next, catchup } = dungeonPlan();
+  const R = (sev, title, ...body) => $("dun-reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null, h("h3", null, title), h("p", null, ...body))));
+  if (!all.length) R("", "No dungeon data", "Run the updater again to fetch dungeon progress.");
+  else {
+    R("good", "Next group runs", ...next.flatMap((d, i) => {
+      const n = need(d);
+      return [i ? " " : "", h("b", null, d.name), n.length === C.length ? " (nobody yet)." : [" (needed by ", list(n), ")."]];
+    }));
+    if (catchup.length) R("warn", "Catch-up runs", ...catchup.flatMap((x, i) => [i ? " " : "", nameEl(x.c), " still needs " + x.list.map(d => d.name).join(", ") + "."]), " Everyone else has these done.");
+    else R("good", "Catch-up runs", "Nobody is behind. Everyone has done every dungeon before the next group run.");
+    const lead = [...C].sort((a, b) => dungeonsDone(b) - dungeonsDone(a))[0];
+    R("", "Most dungeons cleared", nameEl(lead), ` with ${dungeonsDone(lead)} of ${all.length}. `, `${all.filter(d => need(d).length === C.length).length} dungeons nobody in the group has done yet.`);
+  }
+
+  bars($("dun-bars"), C.map(c => ({ label: c.name, value: dungeonsDone(c), color: cc(c) })), all.length || 1, v => `${v}/${all.length}`);
+  const tiers = C.find(c => c.dungeons?.length)?.dungeons || [];
+  $("dun-bars").after(h("div", { class: "legend" }, tiers.map(t => h("span", { style: "--c:var(--accent)" }, `${t.name}: ${t.steps.length}`))));
+
+  const nextNames = new Set(next.map(d => d.name));
+  const hc = [...C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), h("th", null, "Done by")];
+  matrix($("dun-table"), hc, tiers.map(t => ({
+    title: `${t.name} · ${t.steps.length} dungeons`,
+    rows: t.steps.map(s => {
+      const k = C.filter(c => cleared(c, "dungeons", s.name)).length;
+      return h("tr", { class: k ? null : "untouched" },
+        h("td", null, s.name, nextNames.has(s.name) ? h("span", { class: "tag" }, "next") : null),
+        C.map(c => h("td", null, cleared(c, "dungeons", s.name) ? h("span", { class: "yes", style: `color:${cc(c)}`, "aria-label": "done" }, "✓") : h("span", { class: "none", "aria-label": "not done" }, "–"))),
+        h("td", { class: k === C.length ? "top-val" : null }, `${k}/${C.length}`));
+    }),
+  })));
+
+  const raids = C.find(c => c.raids?.length)?.raids || [];
+  const raidName = t => (t.description || "").match(/ in (?:the )?(.+?)\.?$/)?.[1] || (t.steps.length === 1 ? `${t.steps[0].name}'s Lair` : t.name);
+  matrix($("raid-table"), C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), [{
+    rows: raids.map(t => h("tr", null, h("td", { title: t.name }, raidName(t)), C.map(c => {
+      const r = (c.raids || []).find(x => x.name === t.name), k = r ? r.steps.filter(s => s.done).length : 0;
+      return h("td", null, h("span", { class: k ? "yes" : "none", style: k ? `color:${cc(c)}` : null }, `${k}/${t.steps.length}`));
+    }))),
+  }]);
+}
+
+/* ------------------------------------------------ activity */
+// Three signals, all per local calendar day: tracked armory updates (≈ a logout each),
+// dated achievements, and level-ups between daily snapshots.
+function dayKey(d) { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+function sessions(c) { return (D.activity || {})[c.slug] || []; }
+function levelUps(c) {
+  const H = D.history || [], out = [];
+  for (let i = 1; i < H.length; i++) {
+    const a = H[i - 1].chars[c.slug], b = H[i].chars[c.slug];
+    if (a && b && b.level > a.level) out.push({ date: H[i].date, from: a.level, to: b.level });
+  }
+  return out;
+}
+function activityByDay(c) {
+  const m = {};
+  const add = (k, line) => (m[k] ??= []).push(line);
+  for (const s of sessions(c)) add(dayKey(s.seen), `Played, armory updated ${new Date(s.seen).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })}`);
+  for (const e of c.journey || []) add(dayKey(e.time), `Achievement: ${e.name}`);
+  for (const l of levelUps(c)) add(l.date, `Level ${l.from} → ${l.to}`);
+  return m;
+}
+function firstSeen(c) { const t = [...(c.journey || []).map(e => e.time), ...sessions(c).map(s => s.seen)].sort()[0]; return t ? new Date(t) : null; }
+{
+  const today = new Date(D.fetched); today.setHours(0, 0, 0, 0);
+  const days = Array.from({ length: 21 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() - 20 + i); return d; });
+  const byDay = Object.fromEntries(C.map(c => [c.slug, activityByDay(c)]));
+  for (const c of C) {
+    const m = byDay[c.slug];
+    $("cal").append(h("div", { class: "cal-row" }, h("span", { class: "lbl", style: `color:${cc(c)}` }, c.name),
+      h("div", { class: "cal-days", style: `--cc:${cc(c)}` }, days.map(d => {
+        const k = dayKey(d), ev = m[k];
+        if (!ev) return h("span", { title: `${d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}: nothing recorded` });
+        const el = h("button", { style: `--p:${Math.min(95, 35 + ev.length * 20)}%`, "aria-label": `${c.name}, ${k}: ${ev.length} events` });
+        bindTip(el, () => [h("div", { class: "tn", style: `--q:${cc(c)}` }, `${c.name} · ${d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short" })}`), ...ev.map(x => h("div", null, x))]);
+        return el;
+      }))));
+  }
+  $("cal").append(h("div", { class: "cal-axis" }, [days[0], days[10], days[20]].map(d => h("span", null, d.toLocaleDateString(undefined, { day: "numeric", month: "short" })))));
+  $("cal-legend").append(h("span", { style: "--c:var(--panel-2)" }, "Nothing recorded"), h("span", { style: "--c:var(--muted)" }, "Brighter = more happened that day. Hover or tap a day."));
+
+  const R = (sev, title, ...body) => $("act-reads").append(h("div", { class: `read ${sev}` }, h("span", { class: "dot" }), h("div", null, h("h3", null, title), h("p", null, ...body))));
+  const last7 = new Set(days.slice(-7).map(dayKey));
+  const active7 = c => Object.keys(byDay[c.slug]).filter(k => last7.has(k)).length;
+  const act = [...C].sort((a, b) => active7(b) - active7(a) || new Date(b.updated) - new Date(a.updated));
+  R("good", "Most active this week", nameEl(act[0]), ` was active on ${active7(act[0])} of the last 7 days. `,
+    ...act.slice(1).flatMap((c, i) => [i ? ", " : "Then ", nameEl(c), ` ${active7(c)}`]), ".");
+  const quiet = [...C].sort((a, b) => new Date(a.updated) - new Date(b.updated))[0];
+  R(new Date(D.fetched) - new Date(quiet.updated) > 2 * 864e5 ? "warn" : "", "Quietest", nameEl(quiet), ` last played ${ago(quiet.updated)} (${new Date(quiet.updated).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })}).`);
+
+  const usual = C.map(c => {
+    const hrs = sessions(c).map(s => new Date(s.seen).getHours()).sort((a, b) => a - b);
+    return { c, n: hrs.length, med: hrs[Math.floor(hrs.length / 2)] };
+  });
+  const enough = usual.filter(u => u.n >= 3);
+  const band = hr => hr < 6 ? "late night" : hr < 12 ? "morning" : hr < 17 ? "afternoon" : hr < 22 ? "evening" : "late evening";
+  const trackedTotal = usual.reduce((s, u) => s + u.n, 0);
+  R(enough.length ? "" : "warn", "Usual play time",
+    enough.length ? enough.flatMap((u, i) => [i ? " " : "", nameEl(u.c), `: usually logs off in the ${band(u.med)} (around ${String(u.med).padStart(2, "0")}:00).`])
+      : `Needs at least 3 tracked sessions per friend. ${trackedTotal} logged so far${D.trackingSince ? ` since ${fmtDate(D.trackingSince)}` : ""}; the background tracker adds more every 30 minutes.`);
+
+  // Pace anchors on the latest class milestone ("Reach level 25 … on a Druid"), which has a known level and date.
+  // Falls back to the first dated event (level 1 assumed) when there's no milestone yet.
+  const pace = C.map(c => {
+    const f = firstSeen(c);
+    const ms = (c.journey || []).filter(e => /Reach level (\d+)/.test(e.description || "") && (e.description || "").includes(c.class)).sort((a, b) => b.time.localeCompare(a.time))[0];
+    const from = ms ? { lvl: +ms.description.match(/Reach level (\d+)/)[1], t: new Date(ms.time), why: `since level ${ms.description.match(/Reach level (\d+)/)[1]} on ${fmtDate(ms.time)}` } : f ? { lvl: 1, t: f, why: `since ${fmtDate(f)}` } : null;
+    const d = from ? Math.max(1, (new Date(D.fetched) - from.t) / 864e5) : null;
+    return { c, f, from, v: d ? (c.level - from.lvl) / d : 0 };
+  }).sort((a, b) => b.v - a.v);
+  R("", "Started playing", ...pace.filter(p => p.f).sort((a, b) => a.f - b.f).flatMap((p, i) => [i ? " " : "", nameEl(p.c), ` ${p.f.toLocaleDateString(undefined, { day: "numeric", month: "short" })}.`]),
+    " Earliest dated achievement on the account, so they started on or before this day.");
+  $("pace-note").textContent = "Levels per day since each friend's last class milestone (level 25 for now), so everyone is measured over the same stretch of leveling.";
+  bars($("pace-bars"), pace.map(p => ({ label: p.c.name, value: +p.v.toFixed(2), color: cc(p.c) })), Math.max(...pace.map(p => p.v)) || 1, v => v.toFixed(1));
+  $("pace-bars").querySelectorAll(".track").forEach((t, i) => { if (pace[i].from) t.title = `${pace[i].c.name}: ${pace[i].c.level - pace[i].from.lvl} levels ${pace[i].from.why}`; });
+}
+
+/* ------------------------------------------------ level / ilvl bars */
+function bars(target, rows, max, fmt = v => v) {
+  for (const r of rows) target.append(h("div", { class: "bar-row" },
+    h("span", { class: "lbl", style: `color:${r.color}` }, r.label),
+    h("span", { class: "track", title: `${r.label}: ${fmt(r.value)}` }, h("i", { style: `width:${(r.value / max) * 100}%;background:${r.color}` })),
+    h("span", { class: "v" }, fmt(r.value))));
+}
+{
+  const maxL = Math.max(...C.map(c => c.level)), maxI = Math.max(...C.map(ilvl));
+  $("lvl-bars").before(h("div", { class: "muted" }, "Character level"));
+  bars($("lvl-bars"), C.map(c => ({ label: c.name, value: c.level, color: cc(c) })), maxL);
+  $("ilvl-bars").before(h("div", { class: "muted" }, "Equipped item level"));
+  bars($("ilvl-bars"), C.map(c => ({ label: c.name, value: ilvl(c), color: cc(c) })), maxI);
+
+  const qs = QUAL.filter(q => C.some(c => realGear(c).some(g => g.quality === q))).reverse();
+  for (const c of C) {
+    const g = realGear(c), n = g.length;
+    $("q-bars").append(h("div", { class: "bar-row" },
+      h("span", { class: "lbl", style: `color:${cc(c)}` }, c.name),
+      h("span", { class: "track" }, qs.map(q => { const k = g.filter(x => x.quality === q).length; return k ? h("i", { style: `width:${(k / 17) * 100}%;background:${QVAR(q)}`, title: `${k} ${q.toLowerCase()}` }) : null; })),
+      h("span", { class: "v" }, `${n}/17`)));
+  }
+  $("q-legend").append(...qs.map(q => h("span", { style: `--c:${QVAR(q)}` }, q.charAt(0) + q.slice(1).toLowerCase())), h("span", { style: "--c:var(--panel-2)" }, "Empty"));
+}
+
+/* ------------------------------------------------ stat table */
+function matrix(table, headCells, groups) {
+  table.append(h("thead", null, h("tr", null, h("th", null, ""), headCells)));
+  const tb = h("tbody");
+  for (const g of groups) {
+    if (g.title) tb.append(h("tr", null, h("td", { class: "group", colspan: headCells.length + 1 }, g.title)));
+    tb.append(...g.rows);
+  }
+  table.append(tb);
+}
+{
+  const hc = C.map(c => h("th", { style: `color:${cc(c)}` }, c.name));
+  const S = (k) => c => c.stats[k];
+  const power = c => c.stats.MANA != null ? ["Mana", c.stats.MANA] : c.stats.RAGE != null ? ["Rage", c.stats.RAGE] : c.stats.ENERGY != null ? ["Energy", c.stats.ENERGY] : ["", null];
+  const achTotal = c => c.achievements.reduce((s, a) => s + a.count, 0);
+  const defs = [
+    ["General", [["Level", c => c.level], ["Item level", ilvl], ["Health", S("HEALTH")], ["Mana", S("MANA"), { noTop: true }]]],
+    ["Attributes", [["Strength", S("STRENGTH")], ["Agility", S("AGILITY")], ["Stamina", S("STAMINA")], ["Intellect", S("INTELLECT")], ["Spirit", S("SPIRIT")]]],
+    ["Offense", [["Attack power", S("ATTACKPOWER")], ["Melee DPS", S("ATTACKDPS"), { dec: 1 }], ["Ranged AP", S("RANGEDATTACKPOWER")], ["Spell power", S("SPELLPOWER")], ["Crit", S("CRITICALSTRIKE"), { pct: 1 }], ["Spell crit", S("SPELLCRIT"), { pct: 1 }]]],
+    ["Defense", [["Armor", S("ARMOR")], ["Dodge", S("DODGE"), { pct: 1 }], ["Parry", S("PARRY"), { pct: 1 }], ["Block", S("BLOCK"), { pct: 1 }]]],
+    ["Extras", [["Honorable kills", c => c.hk], ["Pets", c => c.pets.length], ["Achievements", achTotal], ["Dungeons cleared", dungeonsDone], ["Raid bosses", bossesDone], ["Talent points", c => c.specs.reduce((s, x) => s + x.points, 0)]]],
+  ];
+  const groups = defs.map(([title, rows]) => ({
+    title, rows: rows.map(([label, fn, o = {}]) => {
+      const vals = C.map(c => { const v = fn(c); return typeof v === "number" ? v : null; });
+      if (vals.every(v => v == null || v === 0) && !["Honorable kills", "Pets", "Achievements", "Dungeons cleared", "Raid bosses"].includes(label)) return null;
+      const top = Math.max(...vals.filter(v => v != null));
+      return h("tr", null, h("td", null, label), vals.map(v => h("td", { class: v != null && v === top && !o.noTop && vals.filter(x => x === top).length < C.length ? "top-val" : null },
+        v == null ? h("span", { class: "none" }, "–") : o.pct ? v.toFixed(1) + "%" : o.dec ? v.toFixed(o.dec) : Math.round(v).toLocaleString())));
+    }).filter(Boolean),
+  }));
+  matrix($("stat-table"), hc, groups);
+}
+
+/* ------------------------------------------------ professions */
+{
+  const have = [...new Set(C.flatMap(c => c.professions.map(p => p.name)))];
+  const prim = have.filter(n => !SECONDARY.includes(n)).sort(), sec = have.filter(n => SECONDARY.includes(n)).sort();
+  const row = name => h("tr", null, h("td", null, name), C.map(c => {
+    const p = c.professions.find(x => x.name === name);
+    if (!p) return h("td", null, h("span", { class: "none" }, "–"));
+    const capped = p.max && p.max < 300 && p.skill >= p.max - 5;
+    return h("td", null, h("div", { class: "cell" },
+      h("span", null, h("b", null, p.skill), h("span", { class: "muted" }, ` / ${p.max}`), capped ? h("span", { class: "flag", title: "Train the next rank" }, " ●") : null),
+      h("span", { class: "mini" }, h("i", { style: `width:${(p.skill / 300) * 100}%;--c:${cc(c)}` }))));
+  }));
+  matrix($("prof-table"), C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), [{ title: "Primary", rows: prim.map(row) }, { title: "Secondary", rows: sec.map(row) }]);
+  $("prof-note").append("Skill / current rank cap. Bars are out of 300. ", h("span", { class: "flag" }, "●"), " means at the cap: train the next rank.");
+}
+
+/* ------------------------------------------------ reputation */
+{
+  const TIER = ["Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"];
+  const groups = {};
+  for (const c of C) for (const r of c.reputations) (groups[r.group] ??= new Set()).add(r.name);
+  const gs = Object.entries(groups).sort((a, b) => (b[0] === C[0].faction) - (a[0] === C[0].faction));
+  matrix($("rep-table"), C.map(c => h("th", { style: `color:${cc(c)}` }, c.name)), gs.map(([g, names]) => ({
+    title: g, rows: [...names].sort().map(n => h("tr", null, h("td", null, n), C.map(c => {
+      const r = c.reputations.find(x => x.name === n);
+      if (!r) return h("td", null, h("span", { class: "none" }, "not met"));
+      return h("td", { title: `${r.value}/${r.max}` }, h("div", { class: "cell" },
+        h("span", { class: `st-${r.tier}` }, r.standing),
+        h("span", { class: "mini" }, h("i", { style: `width:${r.max ? (r.value / r.max) * 100 : 100}%;--c:currentColor`, class: `st-${r.tier}` }))));
+    }))),
+  })));
+}
+
+/* ------------------------------------------------ progress */
+{
+  const H = D.history || [];
+  const first = H[0], last = H[H.length - 1];
+  if (H.length < 2) {
+    $("prog-note").textContent = `Tracking since ${first ? fmtDate(first.date) : "today"}`;
+    $("prog").append(h("div", { class: "empty-note" },
+      "This is the first snapshot. Every time you run ", h("code", null, "python3 scripts/update.py"),
+      " (once a day is plenty) a new point is saved, and this section turns into level and item-level lines per character plus gains like levels, skill-ups and new blues since tracking began."));
+  } else {
+    $("prog-note").textContent = `${H.length} snapshots, ${fmtDate(first.date)} to ${fmtDate(last.date)}`;
+    const wrap = h("div", { class: "grid2" });
+    for (const [key, label] of [["level", "Level"], ["ilvl", "Item level"]]) {
+      const card = h("div", { class: "card chart", id: `prog-${key}` }, h("h3", null, label));
+      card.append(lineChart(H, key));
+      card.append(h("div", { class: "legend" }, C.map(c => h("span", { style: `--c:${cc(c)}` }, c.name))));
+      wrap.append(card);
+    }
+    $("prog").append(wrap);
+    const gains = h("div", { class: "reads" });
+    for (const c of C) {
+      const a = H.find(x => x.chars[c.slug])?.chars[c.slug], b = last.chars[c.slug];
+      if (!a || !b) continue;
+      const parts = [];
+      const d = (k, l) => { const v = b[k] - a[k]; if (v) parts.push(`${v > 0 ? "+" : ""}${v} ${l}`); };
+      d("level", "levels"); d("ilvl", "item level"); d("rares", "blue items"); d("epics", "epics"); d("hk", "honorable kills"); d("pets", "pets"); if (a.dungeons != null) d("dungeons", "dungeons"); if (a.bosses != null) d("bosses", "raid bosses");
+      for (const [p, s] of Object.entries(b.profs)) { const v = s - (a.profs[p] ?? 0); if (v) parts.push(`+${v} ${p}`); }
+      gains.append(h("div", { class: "read" + (parts.length ? " good" : "") }, h("span", { class: "dot" }), h("div", null, h("h3", { style: `color:${cc(c)}` }, c.name), h("p", null, parts.length ? parts.join(", ") : "No change yet"))));
+    }
+    $("prog").append(h("h3", { style: "margin-top:16px" }, `Gains since ${fmtDate(first.date)}`), gains);
+  }
+}
+function lineChart(H, key) {
+  const W = 520, Ht = 220, P = { l: 36, r: 14, t: 12, b: 28 };
+  const ns = "http://www.w3.org/2000/svg", s = (t, a) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const vals = H.flatMap(x => C.map(c => x.chars[c.slug]?.[key]).filter(v => v != null));
+  let lo = Math.floor(Math.min(...vals)) - 1, hi = Math.ceil(Math.max(...vals)) + 1;
+  const t0 = new Date(H[0].date), t1 = new Date(H[H.length - 1].date);
+  const x = d => P.l + ((new Date(d) - t0) / Math.max(1, t1 - t0)) * (W - P.l - P.r);
+  const y = v => Ht - P.b - ((v - lo) / (hi - lo)) * (Ht - P.t - P.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${Ht}`, role: "img", "aria-label": key + " over time" });
+  const step = Math.max(1, Math.ceil((hi - lo) / 5));
+  for (let v = lo; v <= hi; v += step) {
+    svg.append(s("line", { x1: P.l, x2: W - P.r, y1: y(v), y2: y(v), stroke: "#2a2f3b", "stroke-width": 1 }));
+    const t = s("text", { x: P.l - 6, y: y(v) + 4, "text-anchor": "end" }); t.textContent = v; svg.append(t);
+  }
+  for (const d of [H[0].date, H[H.length - 1].date]) { const t = s("text", { x: x(d), y: Ht - 8, "text-anchor": d === H[0].date ? "start" : "end" }); t.textContent = fmtDate(d); svg.append(t); }
+  for (const c of C) {
+    const pts = H.filter(r => r.chars[c.slug]).map(r => [x(r.date), y(r.chars[c.slug][key])]);
+    if (!pts.length) continue;
+    svg.append(s("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: cc(c), "stroke-width": 2.5, "stroke-linejoin": "round" }));
+    const [lx, ly] = pts[pts.length - 1];
+    svg.append(s("circle", { cx: lx, cy: ly, r: 4, fill: cc(c) }));
+  }
+  return svg;
+}
+
+/* ------------------------------------------------ tooltip */
+const tip = $("tip");
+let pinned = null;
+function itemTip(g) {
+  const L = [h("div", { class: "tn", style: `--q:${QVAR(g.quality)}` }, g.name)];
+  if (g.ilvl) L.push(h("div", { class: "y" }, `Item Level ${g.ilvl}`));
+  if (g.binding) L.push(h("div", null, g.binding));
+  L.push(h("div", { class: "row" }, h("span", null, g.invType), h("span", null, g.type || "")));
+  if (g.weapon) { L.push(h("div", { class: "row" }, h("span", null, g.weapon.dmg), h("span", null, g.weapon.speed))); L.push(h("div", null, `(${g.weapon.dps} damage per second)`)); }
+  if (g.armor) L.push(h("div", null, `${g.armor} Armor`));
+  for (const s of g.stats) L.push(h("div", null, s));
+  for (const e of g.enchants) L.push(h("div", { class: "g" }, e));
+  if (g.durability) L.push(h("div", { class: durPct(g) < .25 ? "dur-bad" : durPct(g) < .5 ? "dur-warn" : null }, `Durability ${g.durability[0]} / ${g.durability[1]}`));
+  if (g.reqLevel) L.push(h("div", null, `Requires Level ${g.reqLevel}`));
+  for (const s of g.spells) L.push(h("div", { class: "g" }, s.startsWith("Chance on hit") ? s : `Equip: ${s}`));
+  if (g.set) L.push(h("div", { class: "y" }, g.set));
+  if (g.description) L.push(h("div", { class: "y" }, `"${g.description}"`));
+  L.push(h("a", { href: `https://www.wowhead.com/forever/item=${g.id}`, target: "_blank", rel: "noopener" }, "Open on Wowhead ↗"));
+  return L;
+}
+function talentTip(t) {
+  return [h("div", { class: "tn", style: "--q:var(--fg)" }, t.name), h("div", { class: "m" }, `Rank ${t.rank ?? "?"}`), h("div", { class: "y" }, t.description || "")];
+}
+function showTip(anchor, content, pin) {
+  tip.replaceChildren(...content);
+  tip.hidden = false;
+  tip.classList.toggle("pinned", !!pin);
+  const r = anchor.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+  let left = r.right + 10, top = r.top;
+  if (left + tw > innerWidth - 12) left = Math.max(12, r.left - tw - 10);
+  if (left < 12 || window.innerWidth < 700) { left = Math.min(Math.max(12, r.left), innerWidth - tw - 12); top = r.bottom + 6; }
+  if (top + th > innerHeight - 12) top = Math.max(12, r.top - th - 6);
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+function hideTip() { if (!pinned) tip.hidden = true; }
+function bindTip(el, content) {
+  el.addEventListener("mouseenter", () => { if (!pinned) showTip(el, content(), false); });
+  el.addEventListener("mouseleave", hideTip);
+  el.addEventListener("focus", () => { if (!pinned) showTip(el, content(), false); });
+  el.addEventListener("blur", hideTip);
+  el.addEventListener("click", e => { e.stopPropagation(); if (pinned === el) { pinned = null; tip.hidden = true; return; } pinned = el; showTip(el, content(), true); });
+}
+document.addEventListener("click", e => { if (pinned && !tip.contains(e.target)) { pinned = null; tip.hidden = true; } });
+addEventListener("scroll", () => { if (pinned) { pinned = null; } tip.hidden = true; }, { passive: true });
+addEventListener("keydown", e => { if (e.key === "Escape") { pinned = null; tip.hidden = true; } });
+
+/* ------------------------------------------------ character sheet */
+for (const c of C) $("picker").append(h("button", { class: "pick", style: `--cc:${cc(c)}`, "data-slug": c.slug, "aria-pressed": "false", onclick: () => select(c.slug, true) }, h("img", { src: c.avatar, alt: "" }), c.name));
+
+function slotEl(c, s) {
+  const g = gearBy(c)[s];
+  if (!g) {
+    if (["tabard"].includes(s)) return null;
+    const expected = emptySlots(c).includes(s);
+    if (!expected && s !== "shirt") return null;
+    return h("div", { class: "slot empty" }, h("span", { class: "ph" }), h("div", { class: "t" }, h("span", { class: "n" }, `${SLOT_NAME[s]}: empty`)), h("span"));
+  }
+  const p = durPct(g);
+  const sub = [g.type || g.invType];
+  if (g.enchants.length) sub.push(h("span", { class: "ench" }, " · enchanted"));
+  const el = h("button", { class: "slot", style: `--q:${QVAR(g.quality)}`, "aria-label": `${SLOT_NAME[s]}: ${g.name}${g.ilvl != null ? `, item level ${g.ilvl}` : ""}` },
+    h("img", { src: g.icon, alt: "" }),
+    h("div", { class: "t" }, h("span", { class: "n" }, g.name), h("span", { class: "s" }, SLOT_NAME[s], " · ", ...sub)),
+    h("span", { class: "il" }, g.ilvl, g.durability && p < .5 ? h("small", { class: p < .25 ? "dur-bad" : "dur-warn" }, `${Math.round(p * 100)}% dur.`) : null));
+  bindTip(el, () => itemTip(g));
+  return el;
+}
+
+function select(slug, scroll) {
+  const c = C.find(x => x.slug === slug) || C[0];
+  document.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.slug === c.slug)));
+  document.querySelectorAll(".frame").forEach(b => b.setAttribute("aria-current", String(b.dataset.slug === c.slug)));
+  if (location.hash.slice(1) !== c.slug) history.replaceState(null, "", "#" + c.slug);
+  const sh = $("sheet");
+  sh.style.setProperty("--cc", cc(c));
+  const sp = [...c.specs].sort((a, b) => b.points - a.points);
+  const achTotal = c.achievements.reduce((s, a) => s + a.count, 0);
+  const head = h("div", { class: "sheet-head", id: "sheet-head" },
+    h("div", { class: "eyebrow" }, `${c.faction} · ${c.ruleset || ""} realm`),
+    h("h2", null, c.name, c.surname ? h("span", { class: "muted", style: "font-weight:500" }, " " + c.surname) : null),
+    h("div", null, `Level ${c.level} ${c.race} ${c.class} · ${sp.map(s => `${s.name} ${s.points}`).join(" / ")}`),
+    h("div", { class: "chips" },
+      h("span", { class: "chip" }, "item level ", h("b", null, ilvl(c))),
+      h("span", { class: "chip" }, "role ", h("b", null, ROLE_LABEL[role(c)])),
+      h("span", { class: "chip" }, "HKs ", h("b", null, c.hk)),
+      h("span", { class: "chip" }, "achievements ", h("b", null, achTotal)),
+      h("span", { class: "chip" }, "armory updated ", h("b", null, ago(c.updated)))),
+    h("div", null, h("a", { href: c.armoryUrl, target: "_blank", rel: "noopener" }, "Open in the official Armory ↗")));
+
+  const doll = h("div", { class: "doll", id: "gear" },
+    h("div", { class: "slots" }, SLOT_L.map(s => slotEl(c, s))),
+    h("div", { class: "render" }, c.render ? h("img", { src: c.render, alt: `${c.name}'s character model` }) : null),
+    h("div", { class: "slots" }, SLOT_R.map(s => slotEl(c, s))),
+    h("div", { class: "weapons" }, SLOT_W.map(s => slotEl(c, s))));
+
+  const tal = h("div", { class: "card", id: "talents" }, h("h3", null, "Talents"));
+  for (const s of sp) {
+    tal.append(h("div", { class: "spec-h" }, s.icon ? h("img", { src: s.icon, alt: "" }) : null, h("b", null, s.name), h("span", { class: "muted" }, `${s.points} points`)));
+    const box = h("div", { class: "talents" });
+    for (const t of s.talents) {
+      const el = h("button", { class: "talent", "aria-label": `${t.name} rank ${t.rank}` }, h("img", { src: t.icon, alt: "" }), h("span", null, t.name, " ", h("small", null, t.rank)));
+      bindTip(el, () => talentTip(t));
+      box.append(el);
+    }
+    tal.append(box);
+  }
+
+  const prof = h("div", { class: "card", id: "sheet-prof" }, h("h3", null, "Professions"));
+  for (const p of [...c.professions].sort((a, b) => SECONDARY.includes(a.name) - SECONDARY.includes(b.name))) {
+    prof.append(h("div", { class: "prof" }, h("img", { src: p.icon, alt: "" }),
+      h("div", null, h("div", null, p.name), h("div", { class: "track" }, h("i", { style: `width:${(p.skill / (p.max || 300)) * 100}%;background:${cc(c)}` }))),
+      h("span", { class: "num" }, `${p.skill} / ${p.max}`)));
+  }
+  const ach = h("div", { class: "card", id: "sheet-ach" }, h("h3", null, "Achievements"), h("div", { class: "bars" }, c.achievements.map(a =>
+    h("div", { class: "bar-row" }, h("span", { class: "lbl muted", style: "font-weight:500" }, a.name), h("span", { class: "track" }, h("i", { style: `width:${(a.count / a.total) * 100}%;background:var(--accent)` })), h("span", { class: "v" }, `${a.count}/${a.total}`)))));
+  const pets = h("div", { class: "card", id: "sheet-pets" }, h("h3", null, `Pets (${c.pets.length})`),
+    c.pets.length ? h("div", { class: "pets" }, c.pets.map(p => h("span", null, h("img", { src: p.icon, alt: "" }), p.name))) : h("span", { class: "muted" }, "No pets collected yet."));
+
+  const STATS = [["General", [["Health", "HEALTH"], ["Mana", "MANA"], ["Rage", "RAGE"], ["Energy", "ENERGY"]]], ["Attributes", [["Strength", "STRENGTH"], ["Agility", "AGILITY"], ["Stamina", "STAMINA"], ["Intellect", "INTELLECT"], ["Spirit", "SPIRIT"]]],
+    ["Attack", [["Attack power", "ATTACKPOWER"], ["DPS", "ATTACKDPS"], ["Attack speed", "ATTACKSPEED"], ["Crit", "CRITICALSTRIKE", 1]]], ["Spell", [["Spell power", "SPELLPOWER"], ["Mana regen", "MANAREGEN"]]],
+    ["Defense", [["Armor", "ARMOR"], ["Dodge", "DODGE", 1], ["Parry", "PARRY", 1], ["Block", "BLOCK", 1]]]];
+  const kv = h("dl", { class: "kv" });
+  for (const [g, rows] of STATS) {
+    const rs = rows.filter(([, k]) => typeof c.stats[k] === "number" && c.stats[k] !== 0);
+    if (!rs.length) continue;
+    kv.append(h("div", { class: "g" }, g));
+    for (const [l, k, pct] of rs) { const v = c.stats[k]; kv.append(h("dt", null, l), h("dd", null, pct ? v.toFixed(1) + "%" : Number.isInteger(v) ? v.toLocaleString() : v.toFixed(1))); }
+  }
+  const stats = h("div", { class: "card", id: "sheet-stats" }, h("h3", null, "Stats"), kv);
+
+  const evs = [
+    ...(c.journey || []).map(e => ({ t: e.time, icon: e.icon, title: e.name, sub: e.category })),
+    ...levelUps(c).map(l => ({ t: l.date + "T12:00:00", title: `Level ${l.from} → ${l.to}`, sub: "Level up (seen in daily snapshot)" })),
+  ].sort((a, b) => b.t.localeCompare(a.t));
+  const fs = firstSeen(c);
+  const jr = h("div", { class: "card", id: "sheet-journey" }, h("h3", null, "Journey"),
+    h("div", { class: "muted" }, fs ? `Active since at least ${fmtDate(fs)} · ${sessions(c).length} tracked session${sessions(c).length === 1 ? "" : "s"} · last played ${ago(c.updated)}` : "No dated events yet."),
+    h("div", { class: "jrny" }, evs.map(e => h("div", { class: "jev" },
+      h("span", { class: "d" }, new Date(e.t).toLocaleDateString(undefined, { day: "numeric", month: "short" })),
+      e.icon ? h("img", { src: e.icon, alt: "" }) : h("span", { class: "ph" }),
+      h("span", null, e.title, h("small", null, e.sub))))));
+
+  sh.replaceChildren(head, doll, h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats)), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
+  if (scroll) $("sheet-sec").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+addEventListener("hashchange", () => select(location.hash.slice(1), true));
+select(location.hash.slice(1), !!C.find(c => c.slug === location.hash.slice(1)));
+
+$("foot").append(
+  h("div", null, "Data from the official World of Warcraft Forever Armory (EU). Item links go to Wowhead's Forever database."),
+  h("div", null, "Refresh with python3 scripts/update.py, then republish. ", h("span", { class: "num" }, (D.history || []).length), " snapshot day(s) recorded."));
+})();
+</script>
+
+</body></html>
