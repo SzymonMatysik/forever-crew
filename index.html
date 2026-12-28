@@ -41,20 +41,19 @@ a:hover { color: var(--gold-1); }
 img { max-width: 100%; }
 ::selection { background: #b8a27a55; color: #fff; }
 
-/* ---------- atmosphere: fixed backdrop, omens, vignette, ember canvas */
-.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  background: linear-gradient(180deg, #05070a 0%, #090c11 30%, #10151c 55%, #1a2129 74%, #141a21 88%, #07090c 100%); }
+/* ---------- atmosphere. Everything that stands still is painted once; the only endless animations are
+   transform/opacity on tiny elements (embers, window light), which the compositor runs without repainting.
+   The canvases are display:none unless something is being drawn on them. */
+.sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #0a0d12; contain: strict; }
 .sky > * { position: absolute; }
-#starfield, #omens { inset: 0; width: 100%; height: 100%; }
-#starfield { will-change: transform; }
+#starfield, #omens, #snow { left: 0; top: 0; width: 100%; height: 100%; }
+#omens, #snow, #sparks { display: none; }
 .land { left: 0; right: 0; bottom: 0; height: clamp(360px, 74vh, 860px); }
-.land svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; will-change: transform; }
-.land .win { animation: candle 5.5s ease-in-out infinite; }
+.land svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.win { border-radius: 50% 50% 0 0; background: #f0b566; box-shadow: 0 0 10px 1px #f0a04a66; will-change: opacity; animation: candle 5.5s ease-in-out infinite; }
 @keyframes candle { 0%, 100% { opacity: .95; } 40% { opacity: .55; } 55% { opacity: 1; } 75% { opacity: .7; } }
-.sky::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 110% 95% at 60% 35%, transparent 45%, #000000b8 100%); }
-.sky .grain { inset: -50%; opacity: .035;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
-#embers { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.ember { bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 7px 2px #ff8a3d80; opacity: 0; will-change: transform, opacity; animation: ember var(--t) linear var(--w) infinite; }
+@keyframes ember { 0% { opacity: 0; transform: none; } 12% { opacity: .85; } 40% { opacity: .5; } 55% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 #sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
 
 .wrap { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding-block: 0 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
@@ -72,6 +71,46 @@ section { display: grid; gap: 18px; min-width: 0; }
 .sec-head h2 { display: flex; align-items: center; gap: 20px; color: var(--gold-1); font-weight: 500; letter-spacing: .08em; }
 .sec-head h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-4), transparent); }
 .sec-head p { margin: 0; color: var(--muted); font-size: .98rem; max-width: 70ch; }
+
+/* ---------- codex: every data section is a chapter you open. Closed chapters are display:none inside,
+   so they cost no layout or paint. Opening fades the body in (opacity/translate); height is never animated. */
+.codex { display: grid; min-width: 0; border-bottom: 1px solid var(--line); }
+.fold { min-width: 0; border-top: 1px solid var(--line); }
+.fold summary { position: relative; display: grid; grid-template-columns: 52px auto minmax(24px, 1fr) auto 20px; align-items: center; gap: 24px; padding: 24px 14px 24px 10px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+.fold summary::-webkit-details-marker { display: none; }
+.fold summary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 34% 90% at 12% 50%, #b8a27a1f, transparent 72%), linear-gradient(90deg, transparent, #0b0e12d0 9%, #0b0e1259 70%, transparent); opacity: .5; transition: opacity .5s var(--ease); }
+.fold summary:hover::before, .fold[open] summary::before { opacity: 1; }
+.fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.fold h2 { font-size: clamp(1.25rem, 2.7vw, 1.9rem); font-weight: 500; letter-spacing: .09em; line-height: 1.15; color: #c9c6bd; transition: color .4s var(--ease), translate .6s var(--ease); }
+.fold summary:hover h2, .fold[open] h2 { color: #fffaf0; translate: 4px 0; }
+/* the seal: a line engraving inside two nested diamonds that turn against each other */
+.glyph { position: relative; width: 52px; height: 52px; display: grid; place-items: center; color: #8d8a80; transition: color .4s var(--ease); }
+.glyph::before, .glyph::after { content: ""; position: absolute; inset: 8px; border: 1px solid #4b4a45; rotate: 45deg; transition: rotate .9s var(--ease), border-color .4s var(--ease); }
+.glyph::after { inset: 5px; border-color: #2b2f35; }
+.glyph svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.fold summary:hover .glyph, .fold[open] .glyph { color: var(--gold-1); }
+.fold summary:hover .glyph::before, .fold[open] .glyph::before { border-color: var(--accent); }
+.fold[open] .glyph::before { rotate: 135deg; } .fold[open] .glyph::after { rotate: -45deg; border-color: var(--gold-3); }
+/* the thread: draws itself toward the figure, ending in a small lozenge */
+.thread { position: relative; height: 7px; }
+.thread::before { content: ""; position: absolute; left: 0; right: 10px; top: 3px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent)); transform: scaleX(.12); transform-origin: right; opacity: .55; transition: transform .9s var(--ease), opacity .5s var(--ease); }
+.thread::after { content: ""; position: absolute; right: 0; top: 1px; width: 5px; height: 5px; rotate: 45deg; background: var(--accent); opacity: .75; }
+.fold summary:hover .thread::before, .fold[open] .thread::before { transform: none; opacity: .9; }
+.fig { display: grid; justify-items: end; line-height: 1.2; font-size: .84rem; color: var(--muted); }
+.fig b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; color: var(--gold-1); font-variant-numeric: tabular-nums; }
+.mark { position: relative; width: 15px; height: 15px; }
+.mark::before, .mark::after { content: ""; position: absolute; left: 0; top: 7px; width: 15px; height: 1px; background: var(--accent); transition: rotate .6s var(--ease); }
+.mark::after { rotate: 90deg; }
+.fold[open] .mark::before { rotate: 180deg; } .fold[open] .mark::after { rotate: 180deg; }
+.fold-body { --d: 0ms; display: grid; gap: 18px; min-width: 0; padding: 18px 0 48px; }
+.fx .fold[open] > .fold-body { animation: open .6s var(--ease) both; }
+@keyframes open { from { opacity: 0; translate: 0 14px; } }
+.intro { margin: 0; color: var(--muted); max-width: 70ch; }
+@media (max-width: 700px) {
+  .fold summary { grid-template-columns: 44px minmax(0, 1fr) auto 15px; gap: 14px; padding: 18px 4px 18px 0; }
+  .thread { display: none; } .glyph { width: 44px; height: 44px; } .glyph svg { width: 19px; height: 19px; }
+  .fig { font-size: .75rem; } .fig b { font-size: 1.02rem; }
+}
 
 /* ---------- hero: open sky, the title resting low on the left */
 .top { display: grid; align-content: end; gap: 18px; min-height: clamp(300px, 44vh, 470px); padding: 72px 0 0; }
@@ -278,7 +317,7 @@ tr.untouched td:first-child { color: var(--muted); }
 .slot .il small { font-family: var(--body); font-weight: 500; font-size: .74rem; }
 /* rarer loot glows; epics and legendaries shimmer like they do in bags */
 .slot.q-rare img { box-shadow: 0 0 0 1px #000, 0 0 14px -1px var(--q); }
-.slot.q-epic img, .slot.q-legendary img { animation: lootglow 2.8s ease-in-out infinite; }
+.slot.q-epic img, .slot.q-legendary img { box-shadow: 0 0 0 1px #000, 0 0 16px 0 var(--q); }
 .slot.q-epic::after, .slot.q-legendary::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--q) 30%, transparent) 50%, transparent 60%); translate: -100% 0; animation: slotsheen 5s ease-in-out infinite; }
 .slot.empty { cursor: default; border-style: dashed; background: transparent; }
 .slot.empty .n { color: var(--faint); font-weight: 500; font-style: italic; }
@@ -326,7 +365,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
-@keyframes lootglow { 0%, 100% { box-shadow: 0 0 0 1px #000, 0 0 8px -2px var(--q); } 50% { box-shadow: 0 0 0 1px #000, 0 0 18px 1px var(--q); } }
+
 @keyframes slotsheen { 0%, 60% { translate: -100% 0; } 85%, 100% { translate: 100% 0; } }
 @keyframes barsheen { to { translate: 100% 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
@@ -377,12 +416,10 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  #embers { display: none; }
 }
 </style>
 
-<div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><canvas id="omens"></canvas><div class="land" id="land"></div><div class="grain"></div></div>
-<canvas id="embers" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><canvas id="omens"></canvas><div class="land" id="land"></div><canvas id="snow"></canvas></div>
 <canvas id="sparks" aria-hidden="true"></canvas>
 
 <div class="wrap">
@@ -395,66 +432,141 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
     <div class="roster" id="roster"></div>
   </section>
 
+  <div class="codex">
   <section id="party-read">
-    <div class="sec-head"><h2><span>Party read</span></h2><p>What stands out across the group right now</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6C9.5 4.2 6 4 3 4.6v14c3-.6 6.500-.4 9 1.400 2.500-1.800 6-2 9-1.400v-14C18 4 14.500 4.200 12 6Zm0 0v14M6 8.500c1.200-.1 2.300.1 3.300.5M6 12c1.200-.1 2.300.1 3.300.5M18 8.500c-1.200-.1-2.300.1-3.300.5M18 12c-1.200-.1-2.300.1-3.300.5"/></svg></span>
+        <h2>Party read</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">What stands out across the group right now</p>
     <div class="reads" id="reads"></div>
+      </div>
+    </details>
   </section>
 
   <section id="bis">
-    <div class="sec-head"><h2><span>Road to pre-raid BiS</span></h2><p id="bis-note"></p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.500 8.500 7.500 12 12 4.500 16.500 12l4-3.500-1.800 9.500H5.300ZM5.300 20.500h13.400"/><path d="m12 13 1.300 1.800L12 16.600l-1.300-1.800Z"/></svg></span>
+        <h2>Road to pre-raid BiS</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro" id="bis-note"></p>
     <div class="picker" id="bis-picker" role="group" aria-label="Open a character's comparison"></div>
     <div class="scroll"><table id="bis-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <section id="level-check">
-    <div class="sec-head"><h2><span>Level check</span></h2><p>Is each character where they should be for their level? Targets are Classic rules of thumb scaled by level, class and role. Hover a cell for the target and why.</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M7.500 20.500h9M4.500 6.500 12 5l7.500 1.500M4.500 6.500 2 13.500h5Zm15 0L17 13.500h5ZM2 13.500a2.500 2.500 0 0 0 5 0M17 13.500a2.500 2.500 0 0 0 5 0"/></svg></span>
+        <h2>Level check</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">Is each character where they should be for their level? Targets are Classic rules of thumb scaled by level, class and role. Hover a cell for the target and why.</p>
     <div class="reads" id="lc-reads"></div>
     <div class="scroll"><table id="lc-table"></table></div>
     <div class="legend" id="lc-legend"></div>
+      </div>
+    </details>
   </section>
 
   <section id="dungeons">
-    <div class="sec-head"><h2><span>Dungeons and raids</span></h2><p>From the Spelunker and Conqueror achievements. The Armory counts runs account-wide, so a run on an alt counts too.</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0 1 16 0v10M2.500 21h19M7.500 21V11.500a4.500 4.500 0 0 1 9 0V21M10.500 7.300V21M13.500 7.300V21M7.500 12.500h9M7.500 16.500h9"/></svg></span>
+        <h2>Dungeons and raids</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">From the Spelunker and Conqueror achievements. The Armory counts runs account-wide, so a run on an alt counts too.</p>
     <div class="reads" id="dun-reads"></div>
     <div class="grid2">
       <div class="card" id="dun-card"><h3>Dungeons cleared</h3><div class="bars" id="dun-bars"></div></div>
       <div class="card" id="raid-card"><h3>Raid bosses defeated</h3><div class="scroll" style="border:0;background:none"><table id="raid-table"></table></div></div>
     </div>
     <div class="scroll"><table id="dun-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <section id="activity">
-    <div class="sec-head"><h2><span>Activity</span></h2><p>The Armory has no played time. This is built from tracked logins, dated achievements and level-ups.</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7.500 3v3.500L12 12l4.500-5.500V3M7.500 21v-3.500L12 12l4.500 5.500V21M10 18.500l2-2 2 2"/></svg></span>
+        <h2>Activity</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">The Armory has no played time. This is built from tracked logins, dated achievements and level-ups.</p>
     <div class="reads" id="act-reads"></div>
     <div class="grid2">
       <div class="card" id="cal-card"><h3>Last 21 days</h3><div class="cal" id="cal"></div><div class="legend" id="cal-legend"></div></div>
       <div class="card" id="pace-card"><h3>Leveling pace</h3><div class="muted" id="pace-note"></div><div class="bars" id="pace-bars"></div></div>
     </div>
+      </div>
+    </details>
   </section>
 
   <section id="compare">
-    <div class="sec-head"><h2><span>Side by side</span></h2><p>Best value in each row is marked ✦, and every character tied on it gets the mark</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3.500 16.500 16M20 3.500 7.500 16M4 3.500l.5 3L15 17.500M20 3.500l-.5 3L9 17.500M14 18.500l4.500-4.500M10 18.500 5.500 14M17 17l3 3.500M7 17l-3 3.500"/></svg></span>
+        <h2>Statistics</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">Best value in each row is marked ✦, and every character tied on it gets the mark</p>
     <div class="grid2">
       <div class="card" id="lvl-card"><h3>Level and item level</h3><div class="bars" id="lvl-bars"></div><div class="bars" id="ilvl-bars"></div></div>
       <div class="card" id="gear-card"><h3>Gear quality</h3><div class="bars" id="q-bars"></div><div class="legend" id="q-legend"></div></div>
     </div>
     <div class="scroll"><table id="stat-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <section id="professions">
-    <div class="sec-head"><h2><span>Professions</span></h2><p id="prof-note"></p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12.500h4.500V11H20c0 2.500-2.500 4-5.500 4.200L15.500 19H8l1-3.800c-3-.2-5-1-6-2.700ZM7 21.500h9.500M10 8V3.500h6V8M13 8v0"/><path d="M10 5.800H5"/></svg></span>
+        <h2>Professions</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro" id="prof-note"></p>
     <div class="scroll"><table id="prof-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <section id="reputation">
-    <div class="sec-head"><h2><span>Reputation</span></h2><p>Standing and progress toward the next tier</p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 2.500h14M6.500 2.500v16L12 15l5.500 3.500v-16M12 6l1.200 2.400 2.600.4-1.900 1.900.4 2.600L12 12l-2.300 1.300.4-2.600-1.900-1.900 2.600-.4Z"/></svg></span>
+        <h2>Reputation</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro">Standing and progress toward the next tier</p>
     <div class="scroll"><table id="rep-table"></table></div>
+      </div>
+    </details>
   </section>
 
   <section id="progress">
-    <div class="sec-head"><h2><span>Progress over time</span></h2><p id="prog-note"></p></div>
+    <details class="fold">
+      <summary>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 20.500 9 8l4 6.500 2.500-3.800 6.500 9.800ZM9 8V3l4 1.500L9 6M6.800 12l2.200 1.500 2.100-1.500"/></svg></span>
+        <h2>Progress over time</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+      </summary>
+      <div class="fold-body">
+    <p class="intro" id="prog-note"></p>
     <div id="prog"></div>
+      </div>
+    </details>
   </section>
+
+  </div>
 
   <section id="sheet-sec">
     <div class="sec-head"><h2><span>Character sheet</span></h2><p>Hover or tap an item for its tooltip</p></div>
@@ -576,7 +688,7 @@ for (const c of C) {
       h("div", { class: "sub" }, `${c.race} ${c.class}`, " · ", h("span", { class: "sp" }, sp)),
       h("div", { class: "stats" },
         h("div", null, h("b", { class: "num" }, ilvl(c)), " ", h("span", null, "item level")),
-        h("div", { title: c.updated }, h("span", null, "seen " + ago(c.updated)))),
+        h("div", { title: c.updated }, h("span", null, "seen " + ago(c.updated).replace("under an hour", "< 1 h")))),
       h("div", { class: "qbar", title: "Equipped item quality, best first" }, gear.map(g => h("i", { style: `background:${QVAR(g.quality)}` }))))
   ));
 }
@@ -1308,6 +1420,34 @@ function select(slug, scroll, target = "sheet-sec") {
   sh.replaceChildren(...[head, doll, bisCard(c)].filter(Boolean), h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-rank", style: `--cc:${cc(c)}` }, h("h3", null, "Party rank"), rankChips(c)), h("div", { class: "card", id: "sheet-lc" }, h("h3", null, `Level check · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`), levelCheckList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
   if (scroll) ($(target) || $("sheet-sec")).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
+/* ------------------------------------------------ codex headers: one figure each, so a closed chapter still says something */
+{
+  const all = f => C.reduce((s, c) => s + f(c), 0), fig = (id, v, label) => $(id).querySelector(".fig").append(h("b", null, v), label);
+  const flags = document.querySelectorAll("#reads .warn, #reads .bad").length;
+  fig("party-read", flags || "✓", flags === 1 ? "needs attention" : flags ? "need attention" : "all in order");
+  const lists = C.filter(c => bisSpecs(c).length).map(c => bisRows(c, bisSpecs(c)[0]));
+  if (lists.length) fig("bis", `${lists.reduce((s, r) => s + bisCount(r), 0)} / ${lists.reduce((s, r) => s + bisTotal(r), 0)}`, "pieces worn");
+  const checks = C.flatMap(levelCheck);
+  fig("level-check", `${checks.filter(x => x.status === "strong" || x.status === "fine").length} / ${checks.length}`, "checks passed");
+  fig("dungeons", all(dungeonsDone), "clears");
+  fig("activity", ago(C.map(c => c.updated).sort().at(-1)).replace("under an hour", "< 1 h"), "last seen");
+  fig("compare", (all(ilvl) / C.length).toFixed(1), "average item level");
+  fig("professions", `${PRIMARY.filter(p => C.some(c => c.professions.some(x => x.name === p))).length} / ${PRIMARY.length}`, "covered");
+  fig("reputation", all(honoredPlus), "honored or better");
+  fig("progress", D.history.length, "days recorded");
+  // remember which chapters this visitor keeps open (storage can be blocked; then they simply start closed)
+  const KEY = "crew-open", folds = [...document.querySelectorAll(".fold")], id = f => f.closest("section").id;
+  let open = []; try { open = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
+  for (const f of folds) {
+    f.open = open.includes(id(f));
+    f.addEventListener("toggle", () => { try { localStorage.setItem(KEY, JSON.stringify(folds.filter(x => x.open).map(id))); } catch {} });
+  }
+  // measure closed chapters while the browser is idle, so the first click doesn't pay for shaping their text
+  const idle = window.requestIdleCallback || (fn => setTimeout(fn, 60));
+  const queue = [...folds], warm = () => { const f = queue.shift(); if (!f) return; for (const el of f.querySelectorAll(".fold-body > *")) el.getBoundingClientRect(); idle(warm); };
+  document.fonts.ready.then(() => idle(warm));
+}
+
 addEventListener("hashchange", () => { if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true); });
 // Nobody is pre-selected: the sheet waits for a pick unless the link names a character (#slug).
 if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true);
@@ -1333,7 +1473,7 @@ const ease = t => 1 - Math.pow(1 - t, 3);
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const rnd = (a, b) => a + Math.random() * (b - a);
 
-/* ---- backdrop: painted once (stars, lit cloud, ridges, ruin), then only twinkles, omens and parallax move */
+/* ---- backdrop: painted once (stars, lit cloud, ridges, ruin), after that only the omens move */
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function noise2(seed) {                 // smooth value noise + fbm, enough for soft clouds
   const R = mulberry(seed), P = new Float32Array(256 * 256).map(() => R());
@@ -1343,20 +1483,20 @@ function noise2(seed) {                 // smooth value noise + fbm, enough for 
   return (x, y) => { let s = 0, a = .5, fr = 1; for (let o = 0; o < 5; o++) { s += a * n(x * fr, y * fr); a *= .5; fr *= 2.03; } return s / .97; };
 }
 const starCv = document.getElementById("starfield");
-let twinkles = [], starShift = 0;
 function paintSky() {
   const dpr = Math.min(2, devicePixelRatio || 1), w = innerWidth, hh = innerHeight + 60;
   starCv.width = w * dpr; starCv.height = hh * dpr; starCv.style.height = hh + "px";
-  const g = starCv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hh);
+  const g = starCv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const wash = g.createLinearGradient(0, 0, 0, hh); [[0, "#05070a"], [.3, "#090c11"], [.55, "#10151c"], [.74, "#1a2129"], [.88, "#141a21"], [1, "#07090c"]].forEach(c => wash.addColorStop(...c));
+  g.fillStyle = wash; g.fillRect(0, 0, w, hh);
   const R = mulberry(7), fbm = noise2(11), fbm2 = noise2(23);
   // stars first: few, small, only in the upper sky; the cloud is laid over them
   const n = Math.round(w * hh / 7000);
-  twinkles = [];
   for (let i = 0; i < n; i++) {
     const x = R() * w, y = Math.pow(R(), 1.4) * hh * .6, r = .3 + Math.pow(R(), 3) * .8;
     g.globalAlpha = (.25 + R() * .55) * (1 - y / (hh * .62)); g.fillStyle = "#d5deea";
     g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill();
-    if (r > .5 && twinkles.length < 16) twinkles.push({ x, y, r, f: .0005 + R() * .0012, ph: R() * 6.28, c: "#d5deea" });
+
   }
   // overcast lit from behind: the moon is never seen, only its light in the cloud
   const nw = 420, nh = Math.max(60, Math.min(900, Math.round(nw * hh / w))), nc = document.createElement("canvas"); nc.width = nw; nc.height = nh;
@@ -1370,19 +1510,27 @@ function paintSky() {
     img.data[i + 3] = Math.min(255, 255 * (Math.min(1, c) * (.2 + .36 * lit) + .05 + lit * .1));
   }
   nx.putImageData(img, 0, 0); g.globalAlpha = 1; g.imageSmoothingQuality = "high"; g.drawImage(nc, 0, 0, w, hh);
+  // vignette and film grain are baked in, so they cost nothing per frame
+  g.save(); g.translate(w * .6, hh * .35); g.scale(w * .78, hh * .67);
+  const v = g.createRadialGradient(0, 0, .45, 0, 0, 1); v.addColorStop(0, "#0000"); v.addColorStop(1, "#000000b8");
+  g.fillStyle = v; g.fillRect(-2, -2, 4, 4); g.restore();
+  const t = document.createElement("canvas"); t.width = t.height = 160; const tx = t.getContext("2d"), td = tx.createImageData(160, 160);
+  for (let i = 0; i < td.data.length; i += 4) { td.data[i] = td.data[i + 1] = td.data[i + 2] = R() * 255; td.data[i + 3] = 9; }
+  tx.putImageData(td, 0, 0); g.fillStyle = g.createPattern(t, "repeat"); g.fillRect(0, 0, w, hh);
 }
-function ridge(R, y0, amp, rough, steps = 8) {   // midpoint displacement across a 1600-wide strip
+let LX = 0, LW = 1600;                              // the strip the ranges span, in svg units; 700 units always fit the box height
+function ridge(R, y0, amp, rough, steps = 8) {   // midpoint displacement across the strip
   let pts = [y0 + (R() - .5) * amp, y0 + (R() - .5) * amp], a = amp;
   for (let s = 0; s < steps; s++) { const nx = []; for (let i = 0; i < pts.length - 1; i++) nx.push(pts[i], (pts[i] + pts[i + 1]) / 2 + (R() - .5) * a); nx.push(pts[pts.length - 1]); pts = nx; a *= rough; }
-  return pts.map((y, i) => [i / (pts.length - 1) * 1600, y]);
+  return pts.map((y, i) => [LX + i / (pts.length - 1) * LW, y]);
 }
-const yAt = (pts, x) => { const i = Math.min(pts.length - 2, Math.floor(x / 1600 * (pts.length - 1))), t = x / 1600 * (pts.length - 1) - i; return pts[i][1] * (1 - t) + pts[i + 1][1] * t; };
+const yAt = (pts, x) => { const f = Math.min(1, Math.max(0, (x - LX) / LW)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), t = f - i; return pts[i][1] * (1 - t) + pts[i + 1][1] * t; };
 function paintLand() {
-  const host = document.getElementById("land"), R = mulberry(42), NS = 'xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" preserveAspectRatio="xMidYMax slice"';
-  const path = pts => "M0,700L" + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "L1600,700Z";
-  // the svg is cropped to fill its box, so place the peak inside what is actually visible
-  const seen = Math.min(1600, host.clientWidth / Math.max(host.clientWidth / 1600, host.clientHeight / 700));
-  const KX = 800 + seen * .3;
+  const host = document.getElementById("land"), R = mulberry(42), bw = host.clientWidth, bh = host.clientHeight, k = bh / 700;
+  // scale by height alone: the view gets wider or narrower with the window, but the summit is always inside it
+  const seen = bw / k; LW = Math.max(1600, seen + 40); LX = 800 - LW / 2;
+  const path = pts => `M${LX},700L` + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + `L${LX + LW},700Z`;
+  const KX = 800 + Math.min(seen * .3, 560);
   const peak = (pts, cx, hgt, wid) => { for (const p of pts) p[1] -= hgt * Math.pow(Math.max(0, 1 - Math.abs(p[0] - cx) / wid), 1.35); return pts; };
   const back = peak(peak(ridge(R, 330, 120, .56), KX - seen * .22, 150, 420), 800 - seen * .42, 110, 380);
   const far = peak(ridge(R, 420, 100, .55), KX, 262, 330);
@@ -1391,37 +1539,30 @@ function paintLand() {
   const ky = yAt(far, KX) + 7, T = (x, y) => `${(KX + x).toFixed(1)},${(ky + y).toFixed(1)}`;
   const tower = `M${T(-9, 12)}L${T(-6.5, -44)}L${T(-9, -46)}L${T(-9, -55)}L${T(-6, -55)}L${T(-6, -51)}L${T(-3, -51)}L${T(-3, -59)}L${T(0, -61)}L${T(1.5, -53)}L${T(4, -49)}L${T(5, -42)}L${T(6.5, -40)}L${T(7.5, -16)}L${T(15, -14)}L${T(15, -19)}L${T(18, -19)}L${T(18, -13)}L${T(21, 14)}Z`;
   let trees = "";
-  for (let x = -10; x < 1610; x += 5 + R() * 12) {
+  for (let x = LX; x < LX + LW; x += 5 + R() * 12) {
     if (R() < .2) { x += 30 * R(); continue; }
-    const y = yAt(near, Math.max(0, Math.min(1600, x))) + 3, hgt = 16 + R() * 30, w = hgt * .32;
+    const y = yAt(near, x) + 3, hgt = 16 + R() * 30, w = hgt * .32;
     trees += `M${x.toFixed(1)},${(y - hgt).toFixed(1)}l${(w * .55).toFixed(1)},${(hgt * .45).toFixed(1)}h${(-w * .2).toFixed(1)}l${(w * .65).toFixed(1)},${(hgt * .55).toFixed(1)}h${(-w * 2).toFixed(1)}l${(w * .65).toFixed(1)},${(-hgt * .55).toFixed(1)}h${(-w * .2).toFixed(1)}Z`;
   }
   // each range fades into mist at its foot, which is what separates the layers
   const fade = (id, a, b, y0, y1) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+  const wx = (KX - 1.6 - 800) * k + bw / 2, wy = (ky - 36) * k;
   host.innerHTML = `
-<svg ${NS} data-depth=".15"><defs>${fade("r0", "#1b222b", "#28313b", 170, 460)}</defs><path d="${path(back)}" fill="url(#r0)"/></svg>
-<svg ${NS} data-depth=".35"><defs>${fade("r1", "#0c1016", "#222a34", 170, 560)}</defs><path d="${path(far)}" fill="url(#r1)"/><path d="${tower}" fill="#0a0d12"/>
-  <rect class="win" x="${KX - 1.6}" y="${ky - 36}" width="2.6" height="5.4" rx="1.3" fill="#f0b566"/></svg>
-<svg ${NS} data-depth=".6"><defs>${fade("r2", "#0a0d12", "#151b22", 470, 680)}</defs><path d="${path(mid)}" fill="url(#r2)"/></svg>
-<svg ${NS} data-depth="1"><path d="${path(near)}" fill="#050709"/><path d="${trees}" fill="#050709"/></svg>`;
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="${800 - seen / 2} 0 ${seen} 700" preserveAspectRatio="none"><defs>${fade("r0", "#1b222b", "#28313b", 170, 460)}${fade("r1", "#0c1016", "#222a34", 170, 560)}${fade("r2", "#0a0d12", "#151b22", 470, 680)}</defs>
+  <path d="${path(back)}" fill="url(#r0)"/><path d="${path(far)}" fill="url(#r1)"/><path d="${tower}" fill="#0a0d12"/>
+  <path d="${path(mid)}" fill="url(#r2)"/><path d="${path(near)}" fill="#050709"/><path d="${trees}" fill="#050709"/></svg>
+<div class="win" style="position:absolute;left:${wx.toFixed(1)}px;top:${wy.toFixed(1)}px;width:${(2.6 * k).toFixed(1)}px;height:${(5.4 * k).toFixed(1)}px"></div>`;
 }
 paintSky(); paintLand();
 { // repaint on real size changes only; phones fire resize whenever the address bar slides
   let rt, pw = innerWidth, ph = innerHeight;
   addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === pw && Math.abs(innerHeight - ph) < 120) return; pw = innerWidth; ph = innerHeight; paintSky(); paintLand(); }, 200); });
 }
-// parallax: the further the layer, the less it moves; capped so the scene never slides out of frame
-if (!calm) {
-  let queued = false;
-  const apply = () => {
-    queued = false;
-    const p = Math.min(1, scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight));
-    starShift = -p * 50;
-    starCv.style.transform = `translate3d(0,${starShift}px,0)`;
-    for (const l of document.querySelectorAll("#land svg")) l.style.transform = `translate3d(0,${(p * 70 * +l.dataset.depth).toFixed(1)}px,0)`;
-  };
-  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(apply); } }, { passive: true });
-  apply();
+// embers: a few sparks drifting up, animated entirely in css
+if (!calm) for (let i = 0; i < 10; i++) {
+  const e = document.createElement("i"), t = rnd(16, 30); e.className = "ember";
+  e.style.cssText = `left:${rnd(2, 98)}%;--t:${t}s;--w:${-rnd(0, t)}s;--x:${rnd(-30, 90)}px;--y:${-rnd(35, 70)}vh`;
+  document.querySelector(".sky").append(e);
 }
 
 /* ---- reveal on scroll: keyframe animation (not transitions), cleaned up when done
@@ -1434,18 +1575,23 @@ if (!calm && "IntersectionObserver" in window) {
     el.addEventListener("animationend", function done(ev) { if (ev.target !== el) return; el.classList.remove("reveal"); el.removeEventListener("animationend", done); });
   }), { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
   const mark = (el, i) => { el.classList.add("reveal"); el.style.setProperty("--d", Math.min(i, 6) * 80 + "ms"); io.observe(el); };
-  document.querySelectorAll("section:not(#sheet-sec) > *").forEach(el => {
-    if (el.matches(".reads, .grid2, .roster")) [...el.children].forEach(mark); else mark(el, 0);
-  });
+  document.querySelectorAll(".roster > *").forEach(mark);
+  document.querySelectorAll(".codex > section").forEach(el => mark(el, 0));
   document.querySelectorAll("#sheet-sec > .sec-head, #sheet-sec > .picker").forEach(mark);
 }
 
 /* ---- canvases */
-const ec = document.getElementById("embers"), ex = ec.getContext("2d");
+const oc = document.getElementById("omens"), ox = oc.getContext("2d");
+const ec = document.getElementById("snow"), ex = ec.getContext("2d");
 const sc = document.getElementById("sparks"), sx = sc.getContext("2d");
 let W = 0, H = 0;
-function size() { const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; for (const c of [ec, sc, document.getElementById("omens")]) { c.width = W * dpr; c.height = H * dpr; } ex.setTransform(dpr, 0, 0, dpr, 0, 0); sx.setTransform(dpr, 0, 0, dpr, 0, 0); document.getElementById("omens").getContext("2d").setTransform(dpr, 0, 0, dpr, 0, 0); }
+function size() {   // soft glows don't need retina density: cap each canvas at about two million pixels
+  W = innerWidth; H = innerHeight;
+  const q = Math.min(devicePixelRatio || 1, Math.max(.75, Math.sqrt(2e6 / (W * H))));
+  for (const [c, g] of [[oc, ox], [ec, ex], [sc, sx]]) { c.width = W * q; c.height = H * q; g.setTransform(q, 0, 0, q, 0, 0); }
+}
 size(); addEventListener("resize", size);
+const show = (c, on) => { if (c.on !== on) { c.on = on; c.style.display = on ? "block" : "none"; } };
 const sprites = {};
 function sprite(color) {   // pre-rendered soft glow; canvas blur per frame would be far too slow
   if (sprites[color]) return sprites[color];
@@ -1456,22 +1602,12 @@ function sprite(color) {   // pre-rendered soft glow; canvas blur per frame woul
   return (sprites[color] = c);
 }
 
-/* ---- ambient embers: a handful of small warm sparks rising from below, like from a brazier */
-const PAL = ["#ffb347", "#ffcf70", "#ff8a3d", "#ffd9a0"];
-const N = calm ? 0 : Math.round(Math.min(14, (innerWidth * innerHeight) / 90000));
-function mote(anywhere) {
-  return { x: Math.random() * W, y: anywhere ? H * (.45 + Math.random() * .55) : H + 10, r: .7 + Math.random() * 1.5,
-    vy: .25 + Math.random() * .55, vx: .05 + Math.random() * .2, ph: Math.random() * 6.28, sw: .4 + Math.random() * .9, age: anywhere ? 1 : 0,
-    c: PAL[Math.random() * PAL.length | 0], fl: 2 + Math.random() * 5, top: H * (.25 + Math.random() * .4) };
-}
-const motes = Array.from({ length: N }, () => mote(true));
-
 /* ---- omens: now and then something happens in the sky, one thing at a time.
-   Drawn on #omens, which sits behind the mountains; snow falls on the ember canvas in front of them.
+   Drawn on #omens, which sits behind the mountains; snow falls on its own canvas in front of them.
    Try one from the console: FX.omen("dragon" | "fireball" | "snow" | "storm"), or open the page with ?omen=dragon */
-const oc = document.getElementById("omens"), ox = oc.getContext("2d");
 const puffs = [], flakes = [];
-let omen = null, omenDirty = false, nextOmen = performance.now() + 7000, bag = [];
+let omen = null, omenTimer = 0, bag = [];
+const some = n => Math.floor(n) + (Math.random() < n % 1);      // n per frame on average, so 120 Hz and 60 Hz look the same
 const fire = (x, y, vx, vy, r, life) => puffs.push({ x, y, vx, vy, r, life, t: 0, c: ["#ff7a2e", "#ff9a45", "#ffc27a", "#e0481c"][Math.random() * 4 | 0] });
 
 const BODY = [[0, .4], [.2, 1.8], [.4, 5], [.55, 10], [.68, 11], [.8, 6.5], [.92, 4.2], [1, 4.6]];   // half-thickness from tail to head
@@ -1510,7 +1646,12 @@ function drawDragon(g, d) {       // side view, about 230 units long, facing +x
   const mx = (hx + 24) * Math.cos(d.tilt) - (hy + 4) * Math.sin(d.tilt), my = (hx + 24) * Math.sin(d.tilt) + (hy + 4) * Math.cos(d.tilt);
   return [d.x + mx * d.s * d.dir, d.y - 7 * d.s * Math.sin(ph) + my * d.s];
 }
-function glow(x, y, r, c, a) { ox.globalCompositeOperation = "lighter"; ox.globalAlpha = a; const g = ox.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c); g.addColorStop(1, c.slice(0, 7) + "00"); ox.fillStyle = g; ox.fillRect(x - r, y - r, r * 2, r * 2); ox.globalAlpha = 1; ox.globalCompositeOperation = "source-over"; }
+const glows = {};
+function glow(x, y, r, c, a) {      // one cached gradient per colour, stretched to size
+  let s = glows[c];
+  if (!s) { s = glows[c] = document.createElement("canvas"); s.width = s.height = 256; const q = s.getContext("2d"), g = q.createRadialGradient(128, 128, 0, 128, 128, 128); g.addColorStop(0, c); g.addColorStop(1, c + "00"); q.fillStyle = g; q.fillRect(0, 0, 256, 256); }
+  ox.globalCompositeOperation = "lighter"; ox.globalAlpha = a; ox.drawImage(s, x - r, y - r, r * 2, r * 2); ox.globalAlpha = 1; ox.globalCompositeOperation = "source-over";
+}
 
 // each omen: set up its state, then step(o, dt) every frame until it returns false. o.t is in milliseconds.
 const OMENS = {
@@ -1524,7 +1665,7 @@ const OMENS = {
       const breathing = prog > o.at && prog < o.at + .16;
       o.mouth += ((breathing ? 1 : 0) - o.mouth) * .08 * dt;
       const [mx, my] = drawDragon(ox, o);
-      if (breathing && o.mouth > .5) { for (let i = 0; i < 3; i++) fire(mx, my, o.dir * (v + rnd(3, 5.5) * o.s), rnd(.1, 1.5) * o.s, rnd(5, 10) * o.s, rnd(26, 46)); glow(mx, my, 90 * o.s, "#ff8a3d", .3 * o.mouth); }
+      if (breathing && o.mouth > .5) { for (let i = some(3 * dt); i > 0; i--) fire(mx, my, o.dir * (v + rnd(3, 5.5) * o.s), rnd(.1, 1.5) * o.s, rnd(5, 10) * o.s, rnd(26, 46)); glow(mx, my, 90 * o.s, "#ff8a3d", .3 * o.mouth); }
       return o.dir > 0 ? o.x < W + 220 * o.s : o.x > -220 * o.s;
     },
   },
@@ -1534,7 +1675,7 @@ const OMENS = {
       const k = o.t / o.dur, dx = o.x1 - o.x0, dy = o.y1 - o.y0;
       if (k < 1) {
         const x = o.x0 + dx * k, y = o.y0 + dy * k * (.55 + .45 * k), sp = 16.7 / o.dur;
-        for (let i = 0; i < 3; i++) fire(x + rnd(-3, 3), y + rnd(-3, 3), dx * sp * .22 + rnd(-.4, .4), dy * sp * .18 + rnd(-.5, .3), rnd(4, 9), rnd(30, 75));
+        for (let i = some(3 * dt); i > 0; i--) fire(x + rnd(-3, 3), y + rnd(-3, 3), dx * sp * .22 + rnd(-.4, .4), dy * sp * .18 + rnd(-.5, .3), rnd(4, 9), rnd(30, 75));
         glow(x, y, 150, "#ff7a2e", .3); glow(x, y, 26, "#fff0d0", 1);
         return true;
       }
@@ -1563,19 +1704,24 @@ const OMENS = {
     step(o) { for (const h of o.hits) { const a = o.t - h.t; if (a > 0 && a < 1300) glow(h.x, h.y, Math.max(300, W * .34), "#9db4d6", .34 * smooth(0, 160, a) * Math.pow(1 - a / 1300, 1.6)); } return o.t < 6300; },
   },
 };
-function startOmen(name) { if (calm || !OMENS[name]) return; omen = { name, t: 0, ...OMENS[name].init() }; }
-function stepOmens(now, dt) {
-  if (omenDirty) { ox.clearRect(0, 0, W, H); omenDirty = false; }
-  if (!omen && now > nextOmen) {        // shuffled bag: every kind comes round before any repeats
+function startOmen(name) { if (calm || !OMENS[name]) return; clearTimeout(omenTimer); omen = { name, t: 0, ...OMENS[name].init() }; wake(); }
+function queueOmen(ms) {            // shuffled bag: every kind comes round before any repeats
+  if (calm) return;
+  clearTimeout(omenTimer);
+  omenTimer = setTimeout(() => {
+    if (document.hidden) return queueOmen(5000);
     if (!bag.length) bag = ["dragon", "fireball", "snow", "storm", "dragon"].sort(() => Math.random() - .5);
     startOmen(bag.pop());
-  }
-  if (omen) {
-    omen.t += dt * 16.667; omenDirty = true;
-    if (!OMENS[omen.name].step(omen, dt)) { omen = null; nextOmen = now + rnd(18000, 40000); }
-  }
+  }, ms);
+}
+function stepOmens(dt) {
+  const snowing = omen?.name === "snow", sky = puffs.length > 0 || (!!omen && !snowing);
+  show(oc, sky); show(ec, snowing);
+  if (sky) ox.clearRect(0, 0, W, H);
+  if (snowing) ex.clearRect(0, 0, W, H);
+  if (omen) { omen.t += dt * 16.667; if (!OMENS[omen.name].step(omen, dt)) { omen = null; queueOmen(rnd(18000, 40000)); } }
   if (puffs.length) {
-    omenDirty = true; ox.globalCompositeOperation = "lighter";
+    ox.globalCompositeOperation = "lighter";
     for (let i = puffs.length - 1; i >= 0; i--) {
       const p = puffs[i], k = (p.t += dt) / p.life;
       if (k >= 1) { puffs.splice(i, 1); continue; }
@@ -1585,7 +1731,6 @@ function stepOmens(now, dt) {
     ox.globalAlpha = 1; ox.globalCompositeOperation = "source-over";
   }
 }
-startOmen(new URLSearchParams(location.search).get("omen"));
 
 /* ---- class magic */
 const KIND = {
@@ -1608,6 +1753,7 @@ function burst(anc, x, y, color, n = 22, cls) {
   if (calm) return;
   const k = KIND[cls] || KIND.none;
   for (let i = 0; i < n; i++) parts.push(particle(anc, x, y, k, Math.random() < 0.3 ? color : null));
+  wake();
   parts.push({ ring: true, anc, x, y, t: 0, life: 34, r: 6, c: color || k.cols[0] });
 }
 // burst centred on an element (used when a character sheet is summoned)
@@ -1616,8 +1762,9 @@ function summon(el, color, cls) {
   const r = el.getBoundingClientRect();
   burst(el, r.width / 2, r.height * 0.42, color, 48, cls);
 }
-let auraEl = null, auraCls = null;
-function aura(el, cls) { auraEl = el; auraCls = KIND[cls] ? cls : null; for (let i = parts.length - 1; i >= 0; i--) if (parts[i].amb) parts.splice(i, 1); }
+let auraEl = null, auraCls = null, auraSeen = false;
+const auraIO = new IntersectionObserver(es => { auraSeen = es[es.length - 1].isIntersecting; if (auraSeen) wake(); });
+function aura(el, cls) { auraIO.disconnect(); auraSeen = false; if (el) auraIO.observe(el); auraEl = el; auraCls = KIND[cls] ? cls : null; for (let i = parts.length - 1; i >= 0; i--) if (parts[i].amb) parts.splice(i, 1); }
 window.FX = { burst, summon, aura, omen: startOmen };
 
 document.addEventListener("click", e => {
@@ -1629,45 +1776,20 @@ document.addEventListener("click", e => {
   burst(t, e.clientX - r.left, e.clientY - r.top, /^#[0-9a-f]{6}$/i.test(cc) ? cc : "#e0b85f", t.matches(".read, .cal-days button") ? 10 : 22, cls);
 });
 
-/* ---- frame loop */
-let last = performance.now(), running = !document.hidden;
-document.addEventListener("visibilitychange", () => { running = !document.hidden; if (running) { last = performance.now(); requestAnimationFrame(tick); } });
+/* ---- frame loop: runs only while something is moving on a canvas, then goes back to sleep */
+let last = 0, raf = 0;
+function wake() { if (!raf && !calm && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
 const VIEW = { left: 0, top: 0, width: 0, height: 0 };
 function tick(now) {
-  if (!running) return;
-  const dt = Math.min(2.5, (now - last) / 16.667); last = now;
+  const dt = Math.min(2.5, Math.max(0, (now - last) / 16.667)); last = now;
   VIEW.width = W; VIEW.height = H;
-
-  // twinkles: a few stars of the painted field breathe brighter, slowly
-  ex.clearRect(0, 0, W, H);
-  ex.globalCompositeOperation = "lighter";
-  for (const t of twinkles) {
-    const k = Math.pow(Math.max(0, Math.sin(now * t.f + t.ph)), 6);
-    if (k < .02) continue;
-    const y = t.y + starShift;
-    ex.globalAlpha = k * .9; ex.fillStyle = t.c; ex.beginPath(); ex.arc(t.x, y, t.r * 1.1, 0, 6.283); ex.fill();
-    ex.globalAlpha = k * .22; ex.strokeStyle = t.c; ex.lineWidth = .5; const L = 2 + t.r * 3;
-    ex.beginPath(); ex.moveTo(t.x - L, y); ex.lineTo(t.x + L, y); ex.moveTo(t.x, y - L); ex.lineTo(t.x, y + L); ex.stroke();
-  }
-  stepOmens(now, dt);
-  ex.globalCompositeOperation = "lighter";
-  // embers: bright pin-point core, small glow, flicker; they cool and vanish on the way up
-  for (let i = 0; i < motes.length; i++) {
-    const m = motes[i];
-    m.age = Math.min(1, m.age + .01 * dt); m.y -= m.vy * dt; m.ph += .02 * dt * m.sw;
-    if (m.y < m.top - 40) { motes[i] = mote(false); continue; }
-    const x = m.x + Math.sin(m.ph) * 10 * m.sw + (H - m.y) * m.vx * .15;
-    const life = smooth(m.top - 40, m.top + H * .25, m.y) * ease(m.age);
-    const fl = .65 + .35 * Math.sin(now / 1000 * m.fl * 6.28 / 3 + m.ph * 5);
-    ex.globalAlpha = .5 * life * fl; const s = m.r * 5; ex.drawImage(sprite(m.c), x - s, m.y - s, s * 2, s * 2);
-    ex.globalAlpha = .95 * life * fl; ex.fillStyle = "#fff1d6"; ex.beginPath(); ex.arc(x, m.y, m.r * .55, 0, 6.283); ex.fill();
-  }
-  ex.globalAlpha = 1;
+  stepOmens(dt);
 
   // spawn ambient class magic inside the open character's model panel
   const rects = new Map();
   const box = el => { if (!el) return VIEW; let r = rects.get(el); if (!r) { r = el.isConnected ? el.getBoundingClientRect() : null; rects.set(el, r); } return r; };
-  if (auraEl && auraCls && parts.length < 200) {
+  if (auraSeen && auraCls && parts.length < 200) {
     const r = box(auraEl);
     if (r && r.bottom > 0 && r.top < H && r.width) {
       const k = KIND[auraCls], leaf = k.shape === "leaf";
@@ -1685,7 +1807,8 @@ function tick(now) {
   }
 
   // particles
-  sx.clearRect(0, 0, W, H);
+  show(sc, parts.length > 0);
+  if (parts.length) sx.clearRect(0, 0, W, H);
   for (let i = parts.length - 1; i >= 0; i--) {
     const p = parts[i];
     p.t += dt;
@@ -1735,9 +1858,11 @@ function tick(now) {
     }
   }
   sx.globalAlpha = 1;
-  requestAnimationFrame(tick);
+  if (omen || puffs.length || parts.length || (auraSeen && auraCls)) raf = requestAnimationFrame(tick);
+  else { raf = 0; show(oc, false); show(ec, false); show(sc, false); }
 }
-if (!calm) requestAnimationFrame(tick);
+queueOmen(7000);
+startOmen(new URLSearchParams(location.search).get("omen"));
 
 // a sheet opened from a #slug link rendered before FX existed
 { const sh = document.getElementById("sheet"), r = sh.querySelector(".doll .render"); if (r) aura(r, sh.dataset.class); }
