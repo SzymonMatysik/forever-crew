@@ -578,7 +578,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 </div>
 <div class="tip" id="tip" hidden></div>
 
-<script src="data.js?v=6461240224"></script>
+<script src="data.js?v=d6095bbf51"></script>
 <script>
 (() => {
 const D = window.ARMORY;
@@ -637,7 +637,7 @@ function sigil(cls, extra) { return h("span", { class: "sigil" + (extra ? " " + 
 // Frame the model as a bust: head to about mid-thigh fills the card's stage (renders are 1600x1200, mostly empty).
 function bustFit(b) {
   if (!b) return null;
-  const [x0, y0, x1, y1, W, H] = b, bh = y1 - y0, cx = (x0 + x1) / 2, top = y0 - bh * .05, span = bh * .68;
+  const [x0, y0, x1, y1, W, H, body] = b, bh = y1 - y0, cx = body ?? (x0 + x1) / 2, top = y0 - bh * .05, span = bh * .68;
   return `--s:calc(100cqh / ${span});width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(${-top} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
 }
 function roleIcon(r) { const el = h("span", { class: `role ${r}`, title: ROLE_LABEL[r], "aria-label": `role: ${ROLE_LABEL[r]}` }); el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ROLE_SVG[r]}</svg>`; return el; }
