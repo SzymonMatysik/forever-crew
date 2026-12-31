@@ -1038,7 +1038,9 @@ function bisRows(c, key) {
     if (g[k] && !rows.some(r => r.keys.includes(k))) rows.push({ slot, now: g[k], best: null, why, alts: [] });
   return rows;
 }
-const bisCount = rows => rows.filter(r => r.state === "best").length;
+// Wearing the best piece or any listed option finishes the slot
+const bisDone = r => r.state === "best" || r.state === "alt";
+const bisCount = rows => rows.filter(bisDone).length;
 const bisTotal = rows => rows.filter(r => r.best).length;
 const srcText = p => ["Crafted", "Quest", "Vendor"].includes(p.kind) ? `${p.kind}: ${p.src}` : p.kind === "Set" ? `Tier 0.5 quests: ${p.src}` : p.src;
 const srcPlace = p => p.kind === "Crafted" ? `Crafted: ${p.src}` : p.kind === "Quest" ? "Quests" : p.kind === "Vendor" ? "Vendors" : p.kind === "Set" ? "Tier 0.5 quests" : p.kind === "World Drop" ? "World drops" : p.src.split(":")[0];
@@ -1080,13 +1082,12 @@ function bisCard(c) {
         h("div", { class: "bis-row hd" }, h("span", null, "Slot"), h("span", null, "Wearing now"), h("span"), h("span", null, "Pre-raid BiS"), h("span", null, "Where")),
         rows.map(r => {
           const alt = r.state === "alt" ? r.alts.find(a => a.id === r.now.id) : null;
-          return h("div", { class: `bis-row${r.state === "best" ? " done" : ""}` },
+          return h("div", { class: `bis-row${bisDone(r) ? " done" : ""}` },
             h("span", { class: "sl" }, r.slot),
             h("div", { "data-l": "Wearing now" }, r.now ? bisItem(r.now, statLine(r.now.stats, r.now.weapon?.dps, r.now.spells.length), "Wearing", () => itemTip(r.now)) : h("span", { class: "none" }, "Empty")),
-            h("span", { class: "arr", "aria-hidden": "true" }, r.state === "best" ? "✓" : r.best ? "→" : ""),
+            h("span", { class: "arr", "aria-hidden": "true" }, bisDone(r) ? "✓" : r.best ? "→" : ""),
             h("div", { "data-l": "Pre-raid BiS" }, r.best ? bisItem(r.best, statLine(r.best.stats, r.best.dps, r.best.spells.length), "Best in slot", () => bisTip(r)) : h("span", { class: "muted" }, r.why)),
-            h("div", { class: "src" }, r.state === "best" ? "Wearing it" : r.best ? [srcText(r.best), r.best.chance ? h("small", null, `${r.best.chance}% drop chance`) : null] : null,
-              alt?.pct ? h("small", null, `Current piece is a listed alternative (${alt.pct}%)`) : null),
+            h("div", { class: "src" }, r.state === "best" ? "Wearing it" : alt ? [`Wearing an option (${alt.pct}%)`, h("small", null, `Best piece · ${srcText(r.best)}`)] : r.best ? [srcText(r.best), r.best.chance ? h("small", null, `${r.best.chance}% drop chance`) : null] : null),
             bisAlts(r));
         })),
       h("div", { class: "muted", style: "font-size:.85rem" }, "Percentages compare an option's score with the best piece. List: ", h("a", { href: spec.url, target: "_blank", rel: "noopener" }, `${BIS.source} ↗`), `, saved ${fmtDate(BIS.checked)}. The Armory shows only worn gear, not bags or bank.`));
@@ -1099,11 +1100,11 @@ function bisCard(c) {
   if (!P.length) $("bis").hidden = true;
   else {
     const all = P.map(c => ({ c, rows: bisRows(c, bisSpecs(c)[0]) }));
-    $("bis-note").textContent = `Best-in-slot pieces each character wears, and where the missing ones come from. Pick a name to compare slot by slot. ${P.filter(c => bisSpecs(c).length > 1).map(c => `${c.name} is counted as ${BIS.specs[bisSpecs(c)[0]].label}.`).join(" ")}`;
+    $("bis-note").textContent = `Best-in-slot pieces or listed options each character wears, and where the missing ones come from. Pick a name to compare slot by slot. ${P.filter(c => bisSpecs(c).length > 1).map(c => `${c.name} is counted as ${BIS.specs[bisSpecs(c)[0]].label}.`).join(" ")}`;
     for (const { c, rows } of all) $("bis-picker").append(h("button", { class: "pick", style: `--cc:${cc(c)}`, onclick: () => select(c.slug, true, "sheet-bis") }, h("img", { src: c.avatar, alt: "" }), c.name, h("span", { class: "num" }, `${bisCount(rows)}/${bisTotal(rows)}`)));
     const places = new Map();
     all.forEach(({ rows }, i) => rows.forEach(r => {
-      if (!r.best || r.state === "best") return;
+      if (!r.best || bisDone(r)) return;
       const k = srcPlace(r.best);
       if (!places.has(k)) places.set(k, P.map(() => []));
       places.get(k)[i].push(r);
