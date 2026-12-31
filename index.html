@@ -44,7 +44,7 @@ img { max-width: 100%; }
 ::selection { background: #b8a27a55; color: #fff; }
 
 /* ---------- atmosphere. Everything that stands still is painted once; the only endless animations are
-   transform/opacity on tiny elements (embers, window light), which the compositor runs without repainting.
+   transform/opacity on tiny elements , which the compositor runs without repainting.
    The canvases are display:none unless something is being drawn on them. */
 .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #0a0d12; contain: strict; }
 .sky > * { position: absolute; }
@@ -71,16 +71,16 @@ section { display: grid; gap: 18px; min-width: 0; }
 /* ---------- codex: nine stone tiles, each with a sculpted object. Opening one gives it the full row.
    Closed bodies are display:none, so they cost no layout or paint; height is never animated. */
 .codex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 40px 20px; min-width: 0; padding-top: 26px; }
-.codex > section { display: block; perspective: 1100px; }
+.codex > section { display: block; }
 .codex > section:has(> .fold[open]) { grid-column: 1 / -1; }
 .fold { position: relative; min-width: 0; }
 .fold summary { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; min-height: 212px; padding: 22px 24px 20px; cursor: pointer; list-style: none; border-radius: 6px; -webkit-tap-highlight-color: transparent;
-  background: linear-gradient(115deg, #0b0e13e6 20%, #10151db3 60%, #1b212ba6), var(--slab) center / cover; box-shadow: var(--frame-shadow); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform .5s var(--ease); }
+  background: linear-gradient(115deg, #0b0e13e6 20%, #10151db3 60%, #1b212ba6), var(--slab) center / cover; box-shadow: var(--frame-shadow); }
 .fold summary::-webkit-details-marker { display: none; }
 .fold summary::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse 60% 85% at 76% 55%, #ffb06a3d, transparent 72%); opacity: .4; transition: opacity .5s var(--ease); }
 .fold summary:hover::before, .fold[open] summary::before { opacity: 1; }
 .fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-.relic { position: absolute; right: 2px; top: -34px; width: 236px; height: 236px; pointer-events: none; transform: translateZ(38px); }
+.relic { position: absolute; right: 2px; top: -34px; width: 236px; height: 236px; pointer-events: none; }
 .relic img { display: block; width: 100%; height: 100%; transition: transform .7s var(--ease); }
 .relic::before { content: ""; position: absolute; left: 14%; right: 10%; bottom: 3%; height: 15%; border-radius: 50%; background: radial-gradient(closest-side, #000d, transparent); }
 .fold summary:hover .relic img { transform: translateY(-8px) scale(1.045); }
@@ -114,12 +114,10 @@ section { display: grid; gap: 18px; min-width: 0; }
 /* ---------- the hall: a path-traced still with real holes in its roof, so the sky canvas shows through.
    .scene keeps the picture's 16:10 shape at any window size, which lets the brazier light sit in percent. */
 .hall { --hh: clamp(620px, 100svh, 1080px); --plate: 116px; position: relative; z-index: 2; height: var(--hh); overflow: hidden; isolation: isolate; }
-.scene { position: absolute; z-index: -1; left: 50%; bottom: -1%; width: max(104vw, calc(var(--hh) * 1.664)); aspect-ratio: 16 / 10; translate: -50% 0; transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -5px), 0); pointer-events: none; }
+.scene { position: absolute; z-index: -1; left: 50%; bottom: 0; width: max(100vw, calc(var(--hh) * 1.6)); aspect-ratio: 16 / 10; translate: -50% 0; pointer-events: none; }
 .scene img { display: block; width: 100%; height: 100%; }
-.flick { position: absolute; width: 17%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, #ff9a4a66, #ff7a2a26 34%, transparent 66%); mix-blend-mode: screen; will-change: opacity; animation: flick 3.7s ease-in-out infinite; }
-.flick.b { width: 10%; animation-duration: 4.9s; animation-delay: -2s; }
-.hall.away .flick, .hall.away .ember { animation-play-state: paused; }
-@keyframes flick { 0%, 100% { opacity: .75; } 18% { opacity: .5; } 31% { opacity: .95; } 52% { opacity: .6; } 70% { opacity: 1; } 86% { opacity: .66; } }
+.flick { position: absolute; width: 17%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, #ff9a4a3d, #ff7a2a17 34%, transparent 66%); }
+.flick.b { width: 10%; }
 .hall::after { content: ""; position: absolute; inset: auto 0 0; height: 150px; z-index: -1; background: linear-gradient(transparent, #07090c); }
 .hall::before { content: ""; position: absolute; inset: 0 0 auto; height: 38%; z-index: -1; background: radial-gradient(ellipse 34% 62% at 50% 36%, #04060ac9, #04060a66 55%, transparent); }
 .top { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding: clamp(18px, 6svh, 62px) 16px 0; }
@@ -144,12 +142,11 @@ h1 { font-size: clamp(2.7rem, min(7.4vw, 12svh), 6rem); font-weight: 700; line-h
 .frame .model { position: absolute; max-width: none; pointer-events: none; }
 .frame .fig-in { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .7s var(--ease); }
 .frame:hover .fig-in, .frame:focus-visible .fig-in, .frame[aria-current="true"] .fig-in { transform: scale(1.045); }
-.frame .model.mirror { transform: scaleY(-1); opacity: .34; }
 .frame .model.av { width: 120px; height: 120px; left: calc(50% - 60px); bottom: 12px; border-radius: 4px; }
 /* contact shadow, and a pool of class-coloured light that comes up on hover */
 .frame .stage::before, .frame .stage::after { content: ""; position: absolute; left: 50%; bottom: 0; translate: -50% 46%; border-radius: 50%; pointer-events: none; }
 .frame .stage::before { width: 86%; height: 44px; background: radial-gradient(closest-side, #000d, #0008 45%, transparent); }
-.frame .stage::after { width: 128%; height: 96px; background: radial-gradient(closest-side, color-mix(in srgb, var(--cc) 62%, transparent), transparent); mix-blend-mode: screen; opacity: .16; transition: opacity .6s var(--ease); }
+.frame .stage::after { width: 128%; height: 96px; background: radial-gradient(closest-side, color-mix(in srgb, var(--cc) 62%, transparent), transparent); opacity: .16; transition: opacity .6s var(--ease); }
 .frame:hover .stage::after, .frame:focus-visible .stage::after, .frame[aria-current="true"] .stage::after { opacity: .75; }
 .plate { position: relative; z-index: 2; min-height: var(--plate); display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 12px; padding: 13px 15px 13px; margin-top: 14px; border-radius: 5px;
   background: linear-gradient(180deg, #171c25d9, #0b0e13eb), var(--slab) center / cover; box-shadow: var(--frame-shadow); transition: transform .5s var(--ease); }
@@ -333,7 +330,7 @@ tr.untouched td:first-child { color: var(--muted); }
   background: url(art/alcove.webp) 50% 100% / cover #0a0c10; box-shadow: var(--frame-shadow); container-type: size; }
 .doll .render::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 81cqh; width: 78%; height: 9%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0007 50%, transparent); }
 .doll .render img.fit { position: absolute; max-width: none; }
-.doll .render .aura::after { background: radial-gradient(ellipse 80% 22% at 50% 81%, color-mix(in srgb, var(--cc) 40%, transparent), transparent 75%); mix-blend-mode: screen; }
+.doll .render .aura::after { background: radial-gradient(ellipse 80% 22% at 50% 81%, color-mix(in srgb, var(--cc) 40%, transparent), transparent 75%); }
 .doll .weapons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px; }
 @media (max-width: 820px) { .doll { grid-template-columns: 1fr; } .doll .render { height: 540px; order: -1; } }
 .slots { display: grid; gap: 6px; }
@@ -455,8 +452,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 
 <header class="hall" id="hall">
   <div class="scene" aria-hidden="true">
-    <picture><source media="(max-width: 900px)" srcset="art/hall-m.webp"><img src="art/hall.webp" alt="" width="2560" height="1600" fetchpriority="high"></picture>
-    <i class="flick" style="left:33%;top:64%"></i><i class="flick" style="left:67%;top:64%;animation-delay:-1.3s"></i><i class="flick b" style="left:39.4%;top:63%"></i><i class="flick b" style="left:60.6%;top:63%;animation-delay:-3.4s"></i>
+    <picture><source media="(max-width: 900px)" srcset="art/hall-m.webp?v=2"><img src="art/hall.webp?v=2" alt="" width="2560" height="1600" fetchpriority="high"></picture>
+    <i class="flick" style="left:33%;top:64%"></i><i class="flick" style="left:67%;top:64%"></i><i class="flick b" style="left:39.4%;top:63%"></i><i class="flick b" style="left:60.6%;top:63%"></i>
   </div>
   <div class="top">
     <div class="title"><div class="eyebrow" id="region"></div><h1 id="group-name">Forever Party Ledger</h1></div>
@@ -670,13 +667,11 @@ const CLASS_ICON = Object.fromEntries(C.map(c => [c.classSlug, c.classIcon]));
 function sigil(cls, extra) { return h("span", { class: "sigil" + (extra ? " " + extra : ""), style: `--cc:${CLASS[cls] || "#e0b85f"}`, "aria-hidden": "true" }, CLASS_ICON[cls] ? h("img", { src: CLASS_ICON[cls], alt: "" }) : null); }
 // Frame the model as a bust: head to about mid-thigh fills the card's stage (renders are 1600x1200, mostly empty).
 // Blizzard shoots everyone with the same camera, so one shared scale keeps the party's real height differences.
-// The feet (y1) sit on the floor line; the mirror image is flipped around that same line and fades out.
+// The feet (y1) sit on the floor line.
 function standFit(b) {
   if (!b) return null;
   const [x0, , x1, y1, W, H, body] = b, cx = body ?? (x0 + x1) / 2;
-  const base = `--s:calc(100cqh / 690);width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(100cqh - ${y1 - 8} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
-  const fade = `linear-gradient(transparent calc(${y1 - 210} * var(--s)), #000 calc(${y1} * var(--s)))`;
-  return { stand: base, mirror: `${base};transform-origin:50% calc(${y1 - 8} * var(--s));-webkit-mask-image:${fade};mask-image:${fade}` };
+  return `--s:calc(100cqh / 690);width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(100cqh - ${y1 - 8} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
 }
 function roleIcon(r) { const el = h("span", { class: `role ${r}`, title: ROLE_LABEL[r], "aria-label": `role: ${ROLE_LABEL[r]}` }); el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ROLE_SVG[r]}</svg>`; return el; }
 const ilvl = c => c.ilvlEquipped ?? c.ilvl;
@@ -720,7 +715,7 @@ for (const c of C) {
   const fit = standFit(c.renderBox);
   $("roster").append(h("button", { class: "frame", style: `--cc:${cc(c)}`, "data-slug": c.slug, "data-class": c.classSlug, onclick: () => select(c.slug, true), "aria-label": `Open ${c.name}'s character sheet` },
     h("div", { class: "stage" }, c.render && fit
-      ? [h("img", { class: "model mirror", src: c.render, alt: "", style: fit.mirror }), h("div", { class: "fig-in" }, h("img", { class: "model", src: c.render, alt: "", style: fit.stand }))]
+      ? h("div", { class: "fig-in" }, h("img", { class: "model", src: c.render, alt: "", style: fit }))
       : h("img", { class: "model av", src: c.avatar, alt: "" })),
     h("div", { class: "plate" },
       h("div", { class: "lvl", title: `Level ${c.level}` }, c.level),
@@ -1492,7 +1487,7 @@ function select(slug, scroll, target = "sheet-sec") {
   for (const f of folds) {
     f.open = open.includes(id(f));
     const head = f.querySelector("summary");
-    head.addEventListener("click", () => { const y = head.getBoundingClientRect().top; head.style.removeProperty("--rx"); head.style.removeProperty("--ry"); requestAnimationFrame(() => scrollBy({ top: head.getBoundingClientRect().top - y, behavior: "instant" })); });
+    head.addEventListener("click", () => { const y = head.getBoundingClientRect().top; requestAnimationFrame(() => scrollBy({ top: head.getBoundingClientRect().top - y, behavior: "instant" })); });
     f.addEventListener("toggle", () => { try { localStorage.setItem(KEY, JSON.stringify(folds.filter(x => x.open).map(id))); } catch {} });
   }
   // measure closed chapters while the browser is idle, so the first click doesn't pay for shaping their text
@@ -1576,13 +1571,6 @@ paintSky();
   let rt, pw = innerWidth, ph = innerHeight;
   addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === pw && Math.abs(innerHeight - ph) < 120) return; pw = innerWidth; ph = innerHeight; paintSky(); }, 200); });
 }
-// embers: a few sparks drifting up, animated entirely in css
-if (!calm) for (let i = 0; i < 10; i++) {
-  const e = document.createElement("i"), t = rnd(16, 30); e.className = "ember";
-  e.style.cssText = `left:${rnd(2, 98)}%;--t:${t}s;--w:${-rnd(0, t)}s;--x:${rnd(-30, 90)}px;--y:${-rnd(35, 70)}vh`;
-  document.querySelector(".scene").append(e);
-}
-
 /* ---- reveal on scroll: keyframe animation (not transitions), cleaned up when done
    so hover effects keep their own timing afterwards */
 if (!calm && "IntersectionObserver" in window) {
@@ -1627,18 +1615,6 @@ const puffs = [], flakes = [];
 let omen = null, omenTimer = 0, bag = [], hallSeen = true;
 const hall = document.getElementById("hall");
 new IntersectionObserver(es => { hallSeen = es[es.length - 1].isIntersecting; hall.classList.toggle("away", !hallSeen); }).observe(hall);
-// depth: the hall shifts against the figures, and tiles lean toward the pointer. Runs on pointer moves only.
-if (!calm && matchMedia("(hover: hover) and (pointer: fine)").matches) {
-  const scene = hall.querySelector(".scene"); let mx = 0, my = 0, q = 0;
-  hall.addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; q ||= requestAnimationFrame(() => { q = 0; scene.style.setProperty("--px", mx.toFixed(3)); scene.style.setProperty("--py", my.toFixed(3)); }); });
-  for (const s of document.querySelectorAll(".fold summary")) {
-    let r = null, k = 0, x = 0, y = 0;
-    s.addEventListener("pointerenter", () => { r = s.getBoundingClientRect(); });
-    s.addEventListener("pointermove", e => { if (!r || s.parentElement.open) return; x = (e.clientX - r.left) / r.width - .5; y = (e.clientY - r.top) / r.height - .5;
-      k ||= requestAnimationFrame(() => { k = 0; if (!r) return; s.style.setProperty("--ry", (x * 9).toFixed(2) + "deg"); s.style.setProperty("--rx", (-y * 7).toFixed(2) + "deg"); }); });
-    s.addEventListener("pointerleave", () => { r = null; s.style.removeProperty("--rx"); s.style.removeProperty("--ry"); });
-  }
-}
 const some = n => Math.floor(n) + (Math.random() < n % 1);      // n per frame on average, so 120 Hz and 60 Hz look the same
 const fire = (x, y, vx, vy, r, life) => puffs.push({ x, y, vx, vy, r, life, t: 0, c: ["#ff7a2e", "#ff9a45", "#ffc27a", "#e0481c"][Math.random() * 4 | 0] });
 
