@@ -49,8 +49,7 @@ img { max-width: 100%; }
 .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: #0a0d12; contain: strict; }
 .sky > * { position: absolute; }
 #starfield, #omens, #snow { left: 0; top: 0; width: 100%; height: 100%; }
-#omens, #snow, #sparks { display: none; }
-#sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
+#omens, #snow { display: none; }
 
 .wrap { position: relative; max-width: 1240px; margin: 0 auto; padding-block: 44px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: .04em; }
@@ -317,8 +316,6 @@ tr.untouched td:first-child { color: var(--muted); }
 .pick[aria-pressed="true"] { border-color: var(--cc); color: var(--cc); background: radial-gradient(ellipse at 20% 50%, color-mix(in srgb, var(--cc) 24%, transparent), #12141c 75%); }
 .pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sheet { --cc: var(--fg); display: grid; gap: 16px; }
-.sheet.summon > * { animation: summon .8s var(--ease) both; }
-.sheet.summon > *:nth-child(2) { animation-delay: .08s; } .sheet.summon > *:nth-child(3) { animation-delay: .16s; } .sheet.summon > *:nth-child(4) { animation-delay: .24s; } .sheet.summon > *:nth-child(5) { animation-delay: .32s; }
 .sheet-head { overflow: hidden; padding: 28px 24px; display: grid; gap: 8px; isolation: isolate; text-align: center; justify-items: center; }
 .sheet-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 70% 120% at 50% 0%, color-mix(in srgb, var(--cc) 9%, transparent), transparent 70%); }
 .sheet-head h2 { font-family: var(--display); font-weight: 500; font-size: clamp(2rem, 5vw, 3rem); color: var(--cc); text-shadow: 0 2px 20px #000; }
@@ -346,7 +343,6 @@ tr.untouched td:first-child { color: var(--muted); }
 /* rarer loot glows; epics and legendaries shimmer like they do in bags */
 .slot.q-rare img { box-shadow: 0 0 0 1px #000, 0 0 14px -1px var(--q); }
 .slot.q-epic img, .slot.q-legendary img { box-shadow: 0 0 0 1px #000, 0 0 16px 0 var(--q); }
-.slot.q-epic::after, .slot.q-legendary::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--q) 30%, transparent) 50%, transparent 60%); translate: -100% 0; animation: slotsheen 5s ease-in-out infinite; }
 .slot.empty { cursor: default; border-style: dashed; background: transparent; }
 .slot.empty .n { color: var(--faint); font-weight: 500; font-style: italic; }
 .dur-warn { color: var(--warn); } .dur-bad { color: var(--bad); }
@@ -394,11 +390,9 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 
-@keyframes slotsheen { 0%, 60% { translate: -100% 0; } 85%, 100% { translate: 100% 0; } }
 @keyframes barsheen { to { translate: 100% 0; } }
 @keyframes grow { from { transform: scaleX(0); } }
 @keyframes draw { from { stroke-dashoffset: var(--len, 2000); } }
-@keyframes summon { from { opacity: 0; translate: 0 16px; scale: .99; } }
 @keyframes tipin { from { opacity: 0; transform: translateY(4px); } }
 @keyframes rise { from { opacity: 0; translate: 0 22px; } }
 @keyframes reveal { from { opacity: 0; translate: 0 24px; } }
@@ -434,11 +428,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 .motto::after { transform: scaleX(-1); }
 
 /* empty state: no character chosen yet */
-.sheet-empty { display: grid; justify-items: center; gap: 16px; padding: 46px 20px; border: 1px dashed #262c34; border-radius: var(--r); background: radial-gradient(ellipse at 50% 0%, #b8a27a0f, transparent 70%); text-align: center; }
-.sheet-empty p { margin: 0; font-family: var(--display); letter-spacing: .08em; color: var(--muted); }
-.sheet-empty .sigils { display: flex; gap: 18px; }
-.sheet-empty .sigil { width: 46px; height: 46px; animation: bob 3.2s ease-in-out infinite; }
-.sheet-empty .sigil:nth-child(2) { animation-delay: .3s; } .sheet-empty .sigil:nth-child(3) { animation-delay: .6s; } .sheet-empty .sigil:nth-child(4) { animation-delay: .9s; } .sheet-empty .sigil:nth-child(5) { animation-delay: 1.2s; }
+#sheet-sec[hidden] { display: none; }
 
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -6px; } }
 
@@ -448,7 +438,6 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 </style>
 
 <div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><canvas id="omens"></canvas><canvas id="snow"></canvas></div>
-<canvas id="sparks" aria-hidden="true"></canvas>
 
 <header class="hall" id="hall">
   <div class="scene" aria-hidden="true">
@@ -599,7 +588,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 
   </div>
 
-  <section id="sheet-sec">
+  <section id="sheet-sec" hidden>
     <div class="sec-head"><h2><span>Character sheet</span></h2><p>Hover or tap an item for its tooltip</p></div>
     <div class="picker" id="picker" role="group" aria-label="Choose character"></div>
     <div class="sheet" id="sheet"></div>
@@ -1385,6 +1374,7 @@ function select(slug, scroll, target = "sheet-sec") {
   document.querySelectorAll(".pick").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.slug === c.slug)));
   document.querySelectorAll(".frame").forEach(b => b.setAttribute("aria-current", String(b.dataset.slug === c.slug)));
   if (location.hash.slice(1) !== c.slug) history.replaceState(null, "", "#" + c.slug);
+  $("sheet-sec").hidden = false;   // the whole section stays away until someone is picked
   const sh = $("sheet");
   sh.style.setProperty("--cc", cc(c));
   sh.dataset.class = c.classSlug;
@@ -1459,10 +1449,6 @@ function select(slug, scroll, target = "sheet-sec") {
       e.icon ? h("img", { src: e.icon, alt: "" }) : h("span", { class: "ph" }),
       h("span", null, e.title, h("small", null, e.sub))))));
 
-  sh.classList.remove("summon"); void sh.offsetWidth; sh.classList.add("summon");
-  // burst once the smooth scroll has mostly landed, anchored to the header so it moves with the page
-  if (scroll && window.FX) setTimeout(() => window.FX.summon(head, cc(c), c.classSlug), 420);
-  if (window.FX) setTimeout(() => window.FX.aura(doll.querySelector(".render"), c.classSlug));
   sh.replaceChildren(...[head, doll, bisCard(c)].filter(Boolean), h("div", { class: "grid2" }, tal, h("div", { style: "display:grid;gap:16px" }, stats, h("div", { class: "card", id: "sheet-rank", style: `--cc:${cc(c)}` }, h("h3", null, "Party rank"), rankChips(c)), h("div", { class: "card", id: "sheet-lc" }, h("h3", null, `Level check · ${lcScore(levelCheck(c))}/${levelCheck(c).length} fine`), levelCheckList(c)))), h("div", { class: "grid2" }, prof, ach), h("div", { class: "grid2" }, jr, pets));
   if (scroll) ($(target) || $("sheet-sec")).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
 }
@@ -1499,9 +1485,6 @@ function select(slug, scroll, target = "sheet-sec") {
 addEventListener("hashchange", () => { if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true); });
 // Nobody is pre-selected: the sheet waits for a pick unless the link names a character (#slug).
 if (C.find(c => c.slug === location.hash.slice(1))) select(location.hash.slice(1), true);
-else $("sheet").replaceChildren(h("div", { class: "sheet-empty" },
-  h("div", { class: "sigils", "aria-hidden": "true" }, [...new Set(C.map(c => c.classSlug))].map(k => sigil(k))),
-  h("p", null, "Choose an adventurer to open their character sheet")));
 
 $("foot").append(
   h("div", null, "Data from the official World of Warcraft Forever Armory (EU). Item links go to Wowhead's Forever database."),
@@ -1589,12 +1572,11 @@ if (!calm && "IntersectionObserver" in window) {
 /* ---- canvases */
 const oc = document.getElementById("omens"), ox = oc.getContext("2d");
 const ec = document.getElementById("snow"), ex = ec.getContext("2d");
-const sc = document.getElementById("sparks"), sx = sc.getContext("2d");
 let W = 0, H = 0;
 function size() {   // soft glows don't need retina density: cap each canvas at about two million pixels
   W = innerWidth; H = innerHeight;
   const q = Math.min(devicePixelRatio || 1, Math.max(.75, Math.sqrt(2e6 / (W * H))));
-  for (const [c, g] of [[oc, ox], [ec, ex], [sc, sx]]) { c.width = W * q; c.height = H * q; g.setTransform(q, 0, 0, q, 0, 0); }
+  for (const [c, g] of [[oc, ox], [ec, ex]]) { c.width = W * q; c.height = H * q; g.setTransform(q, 0, 0, q, 0, 0); }
 }
 size(); addEventListener("resize", size);
 const show = (c, on) => { if (c.on !== on) { c.on = on; c.style.display = on ? "block" : "none"; } };
@@ -1740,140 +1722,21 @@ function stepOmens(dt) {
   }
 }
 
-/* ---- class magic */
-const KIND = {
-  warrior: { cols: ["#ff3b1f", "#ff7a3d", "#ffd0a0"], shape: "streak", g: 0.14, spd: [2.5, 6.5], up: -1.4, life: [38, 60] },
-  paladin: { cols: ["#ffe9a8", "#ffd76a", "#fff6d6"], shape: "star", g: -0.025, spd: [0.5, 2.4], up: -0.5, life: [70, 110] },
-  warlock: { cols: ["#7dff4a", "#46e04f", "#b46cff", "#d2ff9e"], shape: "flame", g: -0.05, spd: [0.5, 2.2], up: -0.7, life: [55, 90] },
-  hunter: { cols: ["#aad372", "#6fae4a", "#d9ef9a"], shape: "leaf", g: 0.035, spd: [1, 3.4], up: -2, life: [90, 140] },
-  druid: { cols: ["#ff7c0a", "#ffb15a", "#5fcf7a", "#e9efff"], shape: "leaf", g: 0.03, spd: [1, 3.2], up: -1.8, life: [90, 140] },
-  none: { cols: ["#e0b85f", "#fff1c1", "#ffd76a"], shape: "glow", g: 0.07, spd: [1, 4], up: -1.3, life: [40, 70] },
-};
-const parts = [];
-// p.x/p.y are relative to p.anc's box (or the viewport when there is no anchor)
-function particle(anc, x, y, k, color, spread = 1) {
-  const a = Math.random() * 6.283, v = rnd(...k.spd) * spread;
-  return { anc, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v + k.up * spread, g: k.g, t: 0, life: rnd(...k.life),
-    r: k.shape === "leaf" ? rnd(3, 5.5) : rnd(4, 9), c: color || k.cols[Math.random() * k.cols.length | 0], shape: k.shape,
-    rot: Math.random() * 6.283, vr: rnd(-0.08, 0.08), ph: Math.random() * 6.283 };
-}
-function burst(anc, x, y, color, n = 22, cls) {
-  if (calm) return;
-  const k = KIND[cls] || KIND.none;
-  for (let i = 0; i < n; i++) parts.push(particle(anc, x, y, k, Math.random() < 0.3 ? color : null));
-  wake();
-  parts.push({ ring: true, anc, x, y, t: 0, life: 34, r: 6, c: color || k.cols[0] });
-}
-// burst centred on an element (used when a character sheet is summoned)
-function summon(el, color, cls) {
-  if (calm || !el) return;
-  const r = el.getBoundingClientRect();
-  burst(el, r.width / 2, r.height * 0.42, color, 48, cls);
-}
-let auraEl = null, auraCls = null, auraSeen = false;
-const auraIO = new IntersectionObserver(es => { auraSeen = es[es.length - 1].isIntersecting; if (auraSeen) wake(); });
-function aura(el, cls) { auraIO.disconnect(); auraSeen = false; if (el) auraIO.observe(el); auraEl = el; auraCls = KIND[cls] ? cls : null; for (let i = parts.length - 1; i >= 0; i--) if (parts[i].amb) parts.splice(i, 1); }
-window.FX = { burst, summon, aura, omen: startOmen };
-
-document.addEventListener("click", e => {
-  const t = e.target.closest(".frame, .pick, .slot:not(.empty), .talent, .cal-days button, .read");
-  if (!t) return;
-  const r = t.getBoundingClientRect();
-  const cc = getComputedStyle(t).getPropertyValue(t.matches(".slot") ? "--q" : "--cc").trim();
-  const cls = t.matches(".slot, .read") ? null : t.closest("[data-class]")?.dataset.class;
-  burst(t, e.clientX - r.left, e.clientY - r.top, /^#[0-9a-f]{6}$/i.test(cc) ? cc : "#e0b85f", t.matches(".read, .cal-days button") ? 10 : 22, cls);
-});
+window.FX = { omen: startOmen };
 
 /* ---- frame loop: runs only while something is moving on a canvas, then goes back to sleep */
 let last = 0, raf = 0;
 function wake() { if (!raf && !calm && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } }
 document.addEventListener("visibilitychange", () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else wake(); });
-const VIEW = { left: 0, top: 0, width: 0, height: 0 };
 function tick(now) {
   const dt = Math.min(2.5, Math.max(0, (now - last) / 16.667)); last = now;
-  VIEW.width = W; VIEW.height = H;
   stepOmens(dt);
 
-  // spawn ambient class magic inside the open character's model panel
-  const rects = new Map();
-  const box = el => { if (!el) return VIEW; let r = rects.get(el); if (!r) { r = el.isConnected ? el.getBoundingClientRect() : null; rects.set(el, r); } return r; };
-  if (auraSeen && auraCls && parts.length < 200) {
-    const r = box(auraEl);
-    if (r && r.bottom > 0 && r.top < H && r.width) {
-      const k = KIND[auraCls], leaf = k.shape === "leaf";
-      if (Math.random() < (leaf ? 0.1 : 0.22) * dt) {
-        const w = r.width, h = r.height;
-        const y = leaf ? rnd(-8, h * 0.5) : k.shape === "streak" ? h - rnd(0, h * 0.08) : h - rnd(0, h * 0.25);
-        const p = particle(auraEl, rnd(w * 0.12, w * 0.88), y, k, null, 0.4);
-        p.amb = true;
-        if (leaf) { p.vy = rnd(0.4, 0.8); p.vx = rnd(-0.3, 0.3); p.g = 0.01; p.life = rnd(160, 240); }
-        else if (k.shape === "streak") { p.vy = -rnd(1.6, 3.2); p.vx = rnd(-0.8, 0.8); p.g = 0.045; p.life = rnd(40, 70); }
-        else p.life *= 1.6;
-        parts.push(p);
-      }
-    }
-  }
-
-  // particles
-  show(sc, parts.length > 0);
-  if (parts.length) sx.clearRect(0, 0, W, H);
-  for (let i = parts.length - 1; i >= 0; i--) {
-    const p = parts[i];
-    p.t += dt;
-    const r = box(p.anc);
-    if (!r || p.t >= p.life) { parts.splice(i, 1); continue; }
-    const k = p.t / p.life;                       // 0 → 1 over the particle's life
-    if (p.ring) {
-      sx.globalCompositeOperation = "lighter";
-      sx.globalAlpha = (1 - ease(k)) * 0.7; sx.strokeStyle = p.c; sx.lineWidth = 1.5 * (1 - k) + 0.3;
-      sx.beginPath(); sx.arc(r.left + p.x, r.top + p.y, p.r + ease(k) * 70, 0, 6.283); sx.stroke(); continue;
-    }
-    p.vy += p.g * dt; const drag = Math.pow(0.985, dt); p.vx *= drag; p.vy *= drag;
-    p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.ph += 0.05 * dt;
-    // fade in quickly, out smoothly; ambient particles also fade near their panel's edges
-    let a = smooth(0, 0.08, k) * (1 - smooth(0.55, 1, k));
-    if (p.amb) {
-      if (p.x < -10 || p.x > r.width + 10 || p.y < -20 || p.y > r.height + 10) { parts.splice(i, 1); continue; }
-      a *= smooth(-20, r.height * 0.1, p.y) * (1 - smooth(r.height * 0.86, r.height, p.y)) * smooth(-10, 24, p.x) * (1 - smooth(r.width - 24, r.width + 10, p.x));
-    }
-    if (a <= 0.003) continue;
-    const X = r.left + p.x, Y = r.top + p.y;
-    if (p.shape === "leaf") {                      // tumbling leaf: flips as it falls
-      const sway = Math.sin(p.ph) * 0.9;
-      sx.globalCompositeOperation = "source-over"; sx.globalAlpha = a * 0.92;
-      sx.save(); sx.translate(X + sway, Y); sx.rotate(p.rot + sway * 0.4); sx.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(p.ph * 0.7)));
-      sx.fillStyle = p.c; sx.beginPath(); sx.ellipse(0, 0, p.r * 1.7, p.r * 0.75, 0, 0, 6.283); sx.fill();
-      sx.globalAlpha = a * 0.35; sx.strokeStyle = "#000"; sx.lineWidth = 0.6; sx.beginPath(); sx.moveTo(-p.r * 1.5, 0); sx.lineTo(p.r * 1.5, 0); sx.stroke();
-      sx.restore();
-      continue;
-    }
-    sx.globalCompositeOperation = "lighter";
-    if (p.shape === "streak") {                    // hot spark with a short motion trail
-      sx.globalAlpha = a; sx.strokeStyle = p.c; sx.lineWidth = 1.4 * (1 - k) + 0.5; sx.lineCap = "round";
-      sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X - p.vx * 3, Y - p.vy * 3); sx.stroke();
-      const s = p.r * 0.55; sx.drawImage(sprite(p.c), X - s, Y - s, s * 2, s * 2);
-    } else if (p.shape === "star") {               // glint of light with a twinkling cross
-      const tw = 0.7 + 0.3 * Math.sin(p.ph * 2), s = p.r * (0.7 + 0.3 * (1 - k));
-      sx.globalAlpha = a; sx.drawImage(sprite(p.c), X - s, Y - s, s * 2, s * 2);
-      sx.globalAlpha = a * tw * 0.8; sx.strokeStyle = p.c; sx.lineWidth = 0.7; sx.beginPath();
-      sx.moveTo(X - s * 1.8, Y); sx.lineTo(X + s * 1.8, Y); sx.moveTo(X, Y - s * 1.8); sx.lineTo(X, Y + s * 1.8); sx.stroke();
-    } else if (p.shape === "flame") {              // fel wisp: sways and thins as it rises
-      const s = p.r * (1 - 0.6 * k), sway = Math.sin(p.ph * 1.6) * 1.2;
-      sx.globalAlpha = a; sx.drawImage(sprite(p.c), X + sway - s, Y - s * 1.6, s * 2, s * 3.2);
-    } else {
-      const s = p.r * (1 - 0.5 * k);
-      sx.globalAlpha = a; sx.drawImage(sprite(p.c), X - s, Y - s, s * 2, s * 2);
-    }
-  }
-  sx.globalAlpha = 1;
-  if (omen || puffs.length || parts.length || (auraSeen && auraCls)) raf = requestAnimationFrame(tick);
-  else { raf = 0; show(oc, false); show(ec, false); show(sc, false); }
+  if (omen || puffs.length) raf = requestAnimationFrame(tick);
+  else { raf = 0; show(oc, false); show(ec, false); }
 }
 queueOmen(7000);
 startOmen(new URLSearchParams(location.search).get("omen"));
-
-// a sheet opened from a #slug link rendered before FX existed
-{ const sh = document.getElementById("sheet"), r = sh.querySelector(".doll .render"); if (r) aura(r, sh.dataset.class); }
 
 })();
 </script>
