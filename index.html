@@ -199,10 +199,12 @@ h1 { font-size: clamp(2.3rem, 7.4vw, 5.4rem); font-weight: 500; line-height: 1; 
 .bis-list { display: grid; }
 .bis-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 18px minmax(0, 1fr) minmax(0, .8fr); gap: 12px; align-items: center; padding: 9px 4px; border-bottom: 1px solid #ffffff0b; }
 .bis-row:last-child { border-bottom: 0; }
-.bis-row.done { background: linear-gradient(90deg, #7ad36b14, transparent 70%); }
+.bis-row.done { background: linear-gradient(90deg, #7ad36b3d, #7ad36b14 60%, #7ad36b0a); box-shadow: inset 3px 0 0 var(--good); }
+.bis-row.done .sl { padding-left: 8px; color: var(--good); }
+.bis-row .src .on { color: var(--good); font-weight: 700; }
 .bis-row .sl { font-family: var(--display); font-size: .82rem; font-weight: 600; color: var(--accent); }
 .bis-row .arr { color: var(--faint); text-align: center; }
-.bis-row.done .arr { color: var(--good); font-weight: 800; }
+.bis-row.done .arr { color: var(--good); font-size: 1.35rem; font-weight: 800; }
 .bis-row .src { font-size: .88rem; line-height: 1.35; }
 .bis-row .src small { display: block; color: var(--muted); font-size: .8rem; }
 .bis-row.hd { color: var(--muted); font-size: .8rem; padding-block: 0 6px; }
@@ -222,12 +224,16 @@ h1 { font-size: clamp(2.3rem, 7.4vw, 5.4rem); font-weight: 500; line-height: 1; 
 .bis-alts a:hover { text-decoration: underline; }
 .bis-alts .pc { font-variant-numeric: tabular-nums; color: var(--muted); }
 .bis-alts small { display: block; color: var(--muted); font-size: .8rem; }
-.bis-alts em { color: var(--good); font-style: normal; }
+.bis-alts li.on { margin-left: -8px; padding: 5px 8px; background: #7ad36b2e; box-shadow: inset 3px 0 0 var(--good); }
+.bis-alts li.on .pc { color: var(--good); font-weight: 700; }
+.bis-alts em { margin-left: 6px; color: var(--good); font-style: normal; font-weight: 700; }
 .bis-n { min-width: 30px; padding: 2px 8px; border: 0; border-radius: 4px; background: #ffffff0a; font: inherit; font-weight: 700; cursor: pointer; }
 @media (max-width: 760px) {
   .bis-row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-block: 12px; }
   .bis-row.hd, .bis-row .arr { display: none; }
   .bis-row .src, .bis-alts { padding-left: 44px; }
+  .bis-row.done { padding-left: 14px; }
+  .bis-row.done .sl { padding-left: 0; }
   .bis-alts { grid-column: 1; }
   .bis-row [data-l]::before { content: attr(data-l); display: block; font-size: .72rem; color: var(--faint); margin-bottom: 2px; }
 }
@@ -1058,9 +1064,9 @@ function bisAlts(r) {
   if (!r.best || r.state === "best" || !r.alts.length) return null;
   return h("details", { class: "bis-alts" },
     h("summary", null, `${r.alts.length} other option${r.alts.length > 1 ? "s" : ""}`),
-    h("ul", null, r.alts.map(a => h("li", null,
+    h("ul", null, r.alts.map(a => h("li", { class: a.id === r.now?.id ? "on" : null },
       h("span", { class: "pc", title: "Share of the best item's score" }, `${a.pct}%`),
-      h("span", null, h("a", { href: `https://www.wowhead.com/forever/item=${a.id}`, target: "_blank", rel: "noopener", style: `color:${QVAR(a.quality)}` }, a.name), ` ${a.ilvl ?? ""}`, a.id === r.now?.id ? h("em", null, " wearing") : null,
+      h("span", null, h("a", { href: `https://www.wowhead.com/forever/item=${a.id}`, target: "_blank", rel: "noopener", style: `color:${QVAR(a.quality)}` }, a.name), ` ${a.ilvl ?? ""}`, a.id === r.now?.id ? h("em", null, "✓ Wearing") : null,
         h("small", null, srcText(a), a.chance ? `, ${a.chance}% drop chance` : ""))))));
 }
 function bisItem(g, sub, label, tipFn) {
@@ -1087,7 +1093,7 @@ function bisCard(c) {
             h("div", { "data-l": "Wearing now" }, r.now ? bisItem(r.now, statLine(r.now.stats, r.now.weapon?.dps, r.now.spells.length), "Wearing", () => itemTip(r.now)) : h("span", { class: "none" }, "Empty")),
             h("span", { class: "arr", "aria-hidden": "true" }, bisDone(r) ? "✓" : r.best ? "→" : ""),
             h("div", { "data-l": "Pre-raid BiS" }, r.best ? bisItem(r.best, statLine(r.best.stats, r.best.dps, r.best.spells.length), "Best in slot", () => bisTip(r)) : h("span", { class: "muted" }, r.why)),
-            h("div", { class: "src" }, r.state === "best" ? "Wearing it" : alt ? [`Wearing an option (${alt.pct}%)`, h("small", null, `Best piece · ${srcText(r.best)}`)] : r.best ? [srcText(r.best), r.best.chance ? h("small", null, `${r.best.chance}% drop chance`) : null] : null),
+            h("div", { class: "src" }, r.state === "best" ? h("span", { class: "on" }, "Wearing the best") : alt ? [h("span", { class: "on" }, `Wearing an option (${alt.pct}%)`), h("small", null, `Best piece · ${srcText(r.best)}`)] : r.best ? [srcText(r.best), r.best.chance ? h("small", null, `${r.best.chance}% drop chance`) : null] : null),
             bisAlts(r));
         })),
       h("div", { class: "muted", style: "font-size:.85rem" }, "Percentages compare an option's score with the best piece. List: ", h("a", { href: spec.url, target: "_blank", rel: "noopener" }, `${BIS.source} ↗`), `, saved ${fmtDate(BIS.checked)}. The Armory shows only worn gear, not bags or bank.`));
