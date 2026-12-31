@@ -31,7 +31,9 @@
   --body: "Alegreya Sans", "Segoe UI", system-ui, sans-serif;
   --r: 4px;
   --ease: cubic-bezier(.22, 1, .36, 1);
-  --frame-shadow: 0 0 0 1px #000, 0 18px 40px -18px #000c, inset 0 1px 0 #ffffff0d;
+  --slab: url(art/slab.webp);
+  /* a cut stone edge: lit from above, dark underneath */
+  --frame-shadow: inset 0 1px 0 #ffffff24, inset 1px 0 0 #ffffff0d, inset 0 -2px 1px #0009, 0 2px 0 #020304, 0 26px 44px -22px #000;
 }
 * { box-sizing: border-box; }
 html { background: var(--bg); }
@@ -48,15 +50,9 @@ img { max-width: 100%; }
 .sky > * { position: absolute; }
 #starfield, #omens, #snow { left: 0; top: 0; width: 100%; height: 100%; }
 #omens, #snow, #sparks { display: none; }
-.land { left: 0; right: 0; bottom: 0; height: clamp(360px, 74vh, 860px); }
-.land svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.win { border-radius: 50% 50% 0 0; background: #f0b566; box-shadow: 0 0 10px 1px #f0a04a66; will-change: opacity; animation: candle 5.5s ease-in-out infinite; }
-@keyframes candle { 0%, 100% { opacity: .95; } 40% { opacity: .55; } 55% { opacity: 1; } 75% { opacity: .7; } }
-.ember { bottom: -8px; width: 3px; height: 3px; border-radius: 50%; background: #ffd9a0; box-shadow: 0 0 7px 2px #ff8a3d80; opacity: 0; will-change: transform, opacity; animation: ember var(--t) linear var(--w) infinite; }
-@keyframes ember { 0% { opacity: 0; transform: none; } 12% { opacity: .85; } 40% { opacity: .5; } 55% { opacity: .8; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
 #sparks { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 60; pointer-events: none; }
 
-.wrap { position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding-block: 0 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
+.wrap { position: relative; max-width: 1240px; margin: 0 auto; padding-block: 44px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 56px; }
 h1, h2, h3 { font-family: var(--display); font-weight: 700; margin: 0; text-wrap: balance; letter-spacing: .04em; }
 h2 { font-size: clamp(1.35rem, 2.6vw, 1.75rem); }
 h3 { font-size: 1.02rem; letter-spacing: .06em; color: var(--gold-2); }
@@ -72,98 +68,115 @@ section { display: grid; gap: 18px; min-width: 0; }
 .sec-head h2::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--gold-4), transparent); }
 .sec-head p { margin: 0; color: var(--muted); font-size: .98rem; max-width: 70ch; }
 
-/* ---------- codex: every data section is a chapter you open. Closed chapters are display:none inside,
-   so they cost no layout or paint. Opening fades the body in (opacity/translate); height is never animated. */
-.codex { display: grid; min-width: 0; border-bottom: 1px solid var(--line); }
-.fold { min-width: 0; border-top: 1px solid var(--line); }
-.fold summary { position: relative; display: grid; grid-template-columns: 52px auto minmax(24px, 1fr) auto 20px; align-items: center; gap: 24px; padding: 24px 14px 24px 10px; cursor: pointer; list-style: none; -webkit-tap-highlight-color: transparent; }
+/* ---------- codex: nine stone tiles, each with a sculpted object. Opening one gives it the full row.
+   Closed bodies are display:none, so they cost no layout or paint; height is never animated. */
+.codex { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-flow: dense; gap: 40px 20px; min-width: 0; padding-top: 26px; }
+.codex > section { display: block; perspective: 1100px; }
+.codex > section:has(> .fold[open]) { grid-column: 1 / -1; }
+.fold { position: relative; min-width: 0; }
+.fold summary { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; min-height: 212px; padding: 22px 24px 20px; cursor: pointer; list-style: none; border-radius: 6px; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(115deg, #0b0e13e6 20%, #10151db3 60%, #1b212ba6), var(--slab) center / cover; box-shadow: var(--frame-shadow); transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transform-style: preserve-3d; transition: transform .5s var(--ease); }
 .fold summary::-webkit-details-marker { display: none; }
-.fold summary::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(ellipse 34% 90% at 12% 50%, #b8a27a1f, transparent 72%), linear-gradient(90deg, transparent, #0b0e12d0 9%, #0b0e1259 70%, transparent); opacity: .5; transition: opacity .5s var(--ease); }
+.fold summary::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse 60% 85% at 76% 55%, #ffb06a3d, transparent 72%); opacity: .4; transition: opacity .5s var(--ease); }
 .fold summary:hover::before, .fold[open] summary::before { opacity: 1; }
-.fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.fold h2 { font-size: clamp(1.25rem, 2.7vw, 1.9rem); font-weight: 500; letter-spacing: .09em; line-height: 1.15; color: #c9c6bd; transition: color .4s var(--ease), translate .6s var(--ease); }
-.fold summary:hover h2, .fold[open] h2 { color: #fffaf0; translate: 4px 0; }
-/* the seal: a line engraving inside two nested diamonds that turn against each other */
-.glyph { position: relative; width: 52px; height: 52px; display: grid; place-items: center; color: #8d8a80; transition: color .4s var(--ease); }
-.glyph::before, .glyph::after { content: ""; position: absolute; inset: 8px; border: 1px solid #4b4a45; rotate: 45deg; transition: rotate .9s var(--ease), border-color .4s var(--ease); }
-.glyph::after { inset: 5px; border-color: #2b2f35; }
-.glyph svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
-.fold summary:hover .glyph, .fold[open] .glyph { color: var(--gold-1); }
-.fold summary:hover .glyph::before, .fold[open] .glyph::before { border-color: var(--accent); }
-.fold[open] .glyph::before { rotate: 135deg; } .fold[open] .glyph::after { rotate: -45deg; border-color: var(--gold-3); }
-/* the thread: draws itself toward the figure, ending in a small lozenge */
-.thread { position: relative; height: 7px; }
-.thread::before { content: ""; position: absolute; left: 0; right: 10px; top: 3px; height: 1px; background: linear-gradient(90deg, transparent, var(--accent)); transform: scaleX(.12); transform-origin: right; opacity: .55; transition: transform .9s var(--ease), opacity .5s var(--ease); }
-.thread::after { content: ""; position: absolute; right: 0; top: 1px; width: 5px; height: 5px; rotate: 45deg; background: var(--accent); opacity: .75; }
-.fold summary:hover .thread::before, .fold[open] .thread::before { transform: none; opacity: .9; }
-.fig { display: grid; justify-items: end; line-height: 1.2; font-size: .84rem; color: var(--muted); }
-.fig b { font-family: var(--display); font-size: 1.25rem; font-weight: 600; color: var(--gold-1); font-variant-numeric: tabular-nums; }
-.mark { position: relative; width: 15px; height: 15px; }
-.mark::before, .mark::after { content: ""; position: absolute; left: 0; top: 7px; width: 15px; height: 1px; background: var(--accent); transition: rotate .6s var(--ease); }
-.mark::after { rotate: 90deg; }
-.fold[open] .mark::before { rotate: 180deg; } .fold[open] .mark::after { rotate: 180deg; }
-.fold-body { --d: 0ms; display: grid; gap: 18px; min-width: 0; padding: 18px 0 48px; }
+.fold summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.relic { position: absolute; right: 2px; top: -34px; width: 236px; height: 236px; pointer-events: none; transform: translateZ(38px); }
+.relic img { display: block; width: 100%; height: 100%; transition: transform .7s var(--ease); }
+.relic::before { content: ""; position: absolute; left: 14%; right: 10%; bottom: 3%; height: 15%; border-radius: 50%; background: radial-gradient(closest-side, #000d, transparent); }
+.fold summary:hover .relic img { transform: translateY(-8px) scale(1.045); }
+.fig { grid-area: 1 / 1; align-self: start; display: grid; justify-items: start; line-height: 1.25; font-size: .88rem; color: #a3a5a6; }
+.fig b { font-family: var(--display); font-size: 1.95rem; font-weight: 700; line-height: 1.1; color: var(--gold-1); font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 #5f5440, 0 2px 0 #221d15, 0 6px 10px #000; }
+.fold h2 { grid-area: 2 / 1; max-width: 7.6em; font-size: 1.42rem; font-weight: 600; letter-spacing: .05em; line-height: 1.16; color: #dcd8cd; text-shadow: 0 2px 5px #000; transition: color .4s; }
+.fold summary:hover h2, .fold[open] h2 { color: #fffaf0; }
+.mark { position: absolute; right: 18px; bottom: 18px; width: 15px; height: 15px; opacity: 0; transition: opacity .3s; }
+.fold[open] .mark, .fold summary:hover .mark { opacity: 1; }
+.mark::before, .mark::after { content: ""; position: absolute; left: 0; top: 7px; width: 15px; height: 2px; background: var(--gold-1); transition: rotate .5s var(--ease); }
+.mark::after { rotate: 90deg; } .fold[open] .mark::before { rotate: 180deg; } .fold[open] .mark::after { rotate: 180deg; }
+.fold[open] summary { min-height: 118px; grid-template-columns: 132px minmax(0, 1fr) auto; grid-template-rows: 1fr; align-items: center; padding: 14px 62px 14px 20px; transform: none; }
+.fold[open] .relic { left: 10px; right: auto; top: -22px; width: 148px; height: 148px; }
+.fold[open] summary::before { background: radial-gradient(ellipse 30% 110% at 8% 50%, #ffb06a3d, transparent 75%); }
+.fold[open] h2 { grid-area: 1 / 2; max-width: none; font-size: clamp(1.25rem, 2.7vw, 1.95rem); }
+.fold[open] .fig { grid-area: 1 / 3; align-self: center; justify-items: end; }
+.fold[open] .mark { right: 24px; bottom: calc(50% - 7px); }
+@media (max-width: 1000px) { .codex { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.fold-body { --d: 0ms; display: grid; gap: 18px; min-width: 0; padding: 22px 0 34px; }
 .fx .fold[open] > .fold-body { animation: open .6s var(--ease) both; }
 @keyframes open { from { opacity: 0; translate: 0 14px; } }
 .intro { margin: 0; color: var(--muted); max-width: 70ch; }
-@media (max-width: 700px) {
-  .fold summary { grid-template-columns: 44px minmax(0, 1fr) auto 15px; gap: 14px; padding: 18px 4px 18px 0; }
-  .thread { display: none; } .glyph { width: 44px; height: 44px; } .glyph svg { width: 19px; height: 19px; }
-  .fig { font-size: .75rem; } .fig b { font-size: 1.02rem; }
+@media (max-width: 640px) {
+  .codex { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .fold summary { min-height: 132px; padding: 16px 18px; } .relic { width: 158px; height: 158px; top: -18px; right: 6px; }
+  .fold h2 { font-size: 1.2rem; } .fig b { font-size: 1.5rem; }
+  .fold[open] summary { min-height: 92px; grid-template-columns: 78px minmax(0, 1fr) auto; padding: 12px 42px 12px 12px; }
+  .fold[open] .relic { width: 96px; height: 96px; top: -10px; left: 2px; } .fold[open] .fig { font-size: .74rem; } .fold[open] .fig b { font-size: 1.05rem; } .fold[open] .mark { right: 14px; }
 }
 
-/* ---------- hero: open sky, the title resting low on the left */
-.top { display: grid; align-content: end; gap: 18px; min-height: clamp(300px, 44vh, 470px); padding: 72px 0 0; }
-.top .title { display: grid; gap: 16px; min-width: 0; }
-h1 { font-size: clamp(2.3rem, 7.4vw, 5.4rem); font-weight: 500; line-height: 1; letter-spacing: .1em; margin-left: -.04em; color: var(--gold-1); text-shadow: 0 2px 40px #000; overflow-wrap: anywhere; }
-.top .meta { color: var(--muted); font-size: .95rem; display: flex; flex-wrap: wrap; gap: 2px 28px; text-shadow: 0 1px 8px #000; }
+/* ---------- the hall: a path-traced still with real holes in its roof, so the sky canvas shows through.
+   .scene keeps the picture's 16:10 shape at any window size, which lets the brazier light sit in percent. */
+.hall { --hh: clamp(620px, 100svh, 1080px); --plate: 116px; position: relative; z-index: 2; height: var(--hh); overflow: hidden; isolation: isolate; }
+.scene { position: absolute; z-index: -1; left: 50%; bottom: -1%; width: max(104vw, calc(var(--hh) * 1.664)); aspect-ratio: 16 / 10; translate: -50% 0; transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -5px), 0); pointer-events: none; }
+.scene img { display: block; width: 100%; height: 100%; }
+.flick { position: absolute; width: 17%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, #ff9a4a66, #ff7a2a26 34%, transparent 66%); mix-blend-mode: screen; will-change: opacity; animation: flick 3.7s ease-in-out infinite; }
+.flick.b { width: 10%; animation-duration: 4.9s; animation-delay: -2s; }
+.hall.away .flick, .hall.away .ember { animation-play-state: paused; }
+@keyframes flick { 0%, 100% { opacity: .75; } 18% { opacity: .5; } 31% { opacity: .95; } 52% { opacity: .6; } 70% { opacity: 1; } 86% { opacity: .66; } }
+.hall::after { content: ""; position: absolute; inset: auto 0 0; height: 150px; z-index: -1; background: linear-gradient(transparent, #07090c); }
+.hall::before { content: ""; position: absolute; inset: 0 0 auto; height: 38%; z-index: -1; background: radial-gradient(ellipse 34% 62% at 50% 36%, #04060ac9, #04060a66 55%, transparent); }
+.top { position: relative; display: grid; justify-items: center; text-align: center; gap: 10px; padding: clamp(18px, 6svh, 62px) 16px 0; }
+.top .title { display: grid; gap: 8px; min-width: 0; }
+h1 { font-size: clamp(2.7rem, min(7.4vw, 12svh), 6rem); font-weight: 700; line-height: 1.02; letter-spacing: .08em; overflow-wrap: anywhere;
+  background: linear-gradient(180deg, #fffdf6 8%, #ded5c0 38%, #8f836b 56%, #cfc4aa 66%, #6f644f 96%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 1px 0 #6a5d46) drop-shadow(0 2px 0 #3d3427) drop-shadow(0 3px 0 #1d1812) drop-shadow(0 14px 18px #000c); }
+.top .meta { color: #a9abab; font-size: .95rem; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 28px; text-shadow: 0 1px 6px #000, 0 0 14px #000; }
 .top .meta b { color: var(--fg); }
-@media (max-width: 700px) { .top { min-height: 320px; } }
+.eyebrow { text-shadow: 0 1px 6px #000; }
+.lower { position: relative; z-index: 2; background: linear-gradient(#07090c, #0a0d12 420px, #07090c); }
 
 /* ---------- panels used by cards, reads, tables */
 .card, .read, .scroll, .sheet-head, .empty-note {
-  position: relative; border-radius: var(--r); box-shadow: var(--frame-shadow); background: #0b0e12eb; border: 1px solid var(--line); }
+  position: relative; border-radius: var(--r); box-shadow: var(--frame-shadow); background: linear-gradient(#0f131af0, #0a0d12f7), var(--slab) center / cover; border: 1px solid #05070a; }
 
-/* ---------- roster: one lineup, five figures standing in the dark */
-.roster { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 1px; background: #0a0d11; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; box-shadow: 0 30px 60px -30px #000; }
-.frame { --cc: var(--fg); position: relative; display: grid; grid-template-rows: auto 1fr; padding: 0; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; overflow: hidden; isolation: isolate; background: #0a0d11; box-shadow: 0 0 0 1px var(--line); }
-.frame::after { content: ""; position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; height: 2px; background: var(--cc); transform: scaleX(0); transform-origin: left; transition: transform .7s var(--ease); }
-.frame:hover::after, .frame:focus-visible::after, .frame[aria-current="true"]::after { transform: none; }
-.frame:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
-.frame .stage { position: relative; height: 290px; container-type: size; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, #0a0d11, #131820); }
-.frame .stage .aura { opacity: .35; transition: opacity .7s var(--ease); }
-.frame:hover .stage .aura, .frame:focus-visible .stage .aura, .frame[aria-current="true"] .stage .aura { opacity: 1; }
-.frame .stage::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, #0a0d1166, transparent 30%, transparent 48%, #0a0d11 97%); }
-.frame .model { position: absolute; z-index: 1; max-width: none; pointer-events: none; transform-origin: 50% 25%; transition: transform .9s var(--ease), filter .9s var(--ease); filter: saturate(.62) brightness(.9); }
-.frame:hover .model, .frame:focus-visible .model, .frame[aria-current="true"] .model { transform: scale(1.035); filter: saturate(1) brightness(1.05); }
-.frame .model.av { width: 120px; height: 120px; left: calc(50% - 60px); top: 60px; border-radius: 4px; }
-.frame .emblem { position: absolute; z-index: 3; top: 14px; left: 14px; display: flex; gap: 6px; }
-.frame .emblem .sigil { width: 26px; height: 26px; }
-.frame .emblem .spec { width: 26px; height: 26px; border-radius: 4px; border: 1px solid #000; opacity: .85; }
-.frame .role { z-index: 3; }
-.frame .lvl { position: absolute; z-index: 3; left: 18px; top: 290px; translate: 0 -78%; }
-.frame .lvl b { font-family: var(--display); font-size: 3rem; font-weight: 500; color: var(--gold-1); line-height: 1; text-shadow: 0 2px 16px #000; }
-.frame .body { position: relative; z-index: 1; display: grid; grid-template-rows: auto 1fr auto auto; gap: 4px; padding: 14px 18px 18px; }
-.frame .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-family: var(--display); font-size: 1.2rem; font-weight: 600; letter-spacing: .04em; color: var(--cc); line-height: 1.2; }
-.frame .sub { font-size: .88rem; color: var(--muted); line-height: 1.35; }
-.frame .sub .sp { color: var(--fg); }
-.frame .stats { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 10px; margin-top: 10px; font-size: .86rem; }
-.frame .stats > div { white-space: nowrap; }
+/* ---------- roster: the five stand on the hall floor, each with an engraved plate at their feet */
+.roster { position: absolute; left: 50%; bottom: 22px; translate: -50% 0; width: min(1300px, 100% - 28px); display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); gap: 12px; }
+.frame { --cc: var(--fg); position: relative; display: grid; grid-template-rows: auto auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.frame:focus-visible { outline: none; }
+.frame .stage { position: relative; height: clamp(230px, calc(var(--hh) - var(--plate) - 262px), 600px); container-type: size; }
+.frame .model { position: absolute; max-width: none; pointer-events: none; }
+.frame .fig-in { position: absolute; inset: 0; transform-origin: 50% 100%; transition: transform .7s var(--ease); }
+.frame:hover .fig-in, .frame:focus-visible .fig-in, .frame[aria-current="true"] .fig-in { transform: scale(1.045); }
+.frame .model.mirror { transform: scaleY(-1); opacity: .34; }
+.frame .model.av { width: 120px; height: 120px; left: calc(50% - 60px); bottom: 12px; border-radius: 4px; }
+/* contact shadow, and a pool of class-coloured light that comes up on hover */
+.frame .stage::before, .frame .stage::after { content: ""; position: absolute; left: 50%; bottom: 0; translate: -50% 46%; border-radius: 50%; pointer-events: none; }
+.frame .stage::before { width: 86%; height: 44px; background: radial-gradient(closest-side, #000d, #0008 45%, transparent); }
+.frame .stage::after { width: 128%; height: 96px; background: radial-gradient(closest-side, color-mix(in srgb, var(--cc) 62%, transparent), transparent); mix-blend-mode: screen; opacity: .16; transition: opacity .6s var(--ease); }
+.frame:hover .stage::after, .frame:focus-visible .stage::after, .frame[aria-current="true"] .stage::after { opacity: .75; }
+.plate { position: relative; z-index: 2; min-height: var(--plate); display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 12px; padding: 13px 15px 13px; margin-top: 14px; border-radius: 5px;
+  background: linear-gradient(180deg, #171c25d9, #0b0e13eb), var(--slab) center / cover; box-shadow: var(--frame-shadow); transition: transform .5s var(--ease); }
+.plate::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 0; height: 2px; background: var(--cc); box-shadow: 0 0 12px var(--cc); opacity: .55; transform: scaleX(.18); transition: transform .7s var(--ease), opacity .5s; }
+.frame:hover .plate, .frame:focus-visible .plate { transform: translateY(-3px); }
+.frame:hover .plate::after, .frame:focus-visible .plate::after, .frame[aria-current="true"] .plate::after { transform: none; opacity: 1; }
+.frame:focus-visible .plate { outline: 2px solid var(--accent); outline-offset: 2px; }
+.frame .lvl { grid-row: span 2; align-self: center; font-family: var(--display); font-size: 2.35rem; font-weight: 600; line-height: 1; color: var(--gold-1); text-shadow: 0 1px 0 #6a5d46, 0 2px 0 #2a241b, 0 5px 8px #000; }
+.frame .nm { align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--display); font-size: 1.16rem; font-weight: 700; letter-spacing: .04em; color: var(--cc); line-height: 1.2; padding-right: 22px; text-shadow: 0 2px 4px #000; }
+.frame .sub { font-size: .87rem; color: #b5b6b4; line-height: 1.25; }
+.frame .stats { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 8px; margin-top: 7px; font-size: .84rem; color: var(--muted); }
 .frame .stats b { font-size: 1rem; color: var(--gold-1); }
-.frame .stats span { color: var(--muted); }
-.qbar { display: flex; gap: 2px; height: 3px; margin-top: 8px; opacity: .8; }
-.qbar i { flex: 1; }
-.role { position: absolute; top: 14px; right: 14px; width: 26px; height: 26px; display: grid; place-items: center; color: var(--muted); }
+.qbar { grid-column: 1 / -1; display: flex; gap: 2px; height: 6px; margin-top: 7px; }
+.qbar i { flex: 1; border-radius: 1px; box-shadow: inset 0 1px 0 #ffffff80, inset 0 -2px 2px #0008; }
+.role { position: absolute; top: 12px; right: 12px; width: 18px; height: 18px; display: grid; place-items: center; color: var(--muted); }
 .role svg { width: 16px; height: 16px; }
 .role.tank { color: #9cc3ff; } .role.heal { color: var(--good); } .role.dps { color: #ffa597; }
-@media (max-width: 519px) { /* phones: a compact row per character instead of five full-height figures */
-  .frame { grid-template: 1fr / 128px minmax(0, 1fr); min-height: 168px; }
-  .frame .stage { height: 100%; }
-  .frame .stage::after { background: linear-gradient(90deg, transparent 50%, #0a0d11 98%), linear-gradient(0deg, #0a0d11, transparent 45%); }
-  .frame .emblem { top: 10px; left: 10px; }
-  .frame .lvl { top: auto; bottom: 10px; left: 12px; translate: none; }
-  .frame .lvl b { font-size: 2.1rem; }
-  .frame .nm { padding-right: 34px; }
+@media (max-width: 900px) { /* narrow: a group portrait with small plates; the sheet holds the rest */
+  .hall { --hh: clamp(560px, 92svh, 800px); --plate: 82px; }
+  .roster { gap: 5px; width: calc(100% - 14px); bottom: 14px; }
+  .frame .stage { height: min(calc(var(--hh) - var(--plate) - 240px), 46vw + 90px); }
+  .plate { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 9px 3px 11px; gap: 1px; }
+  .frame .lvl { grid-row: auto; font-size: 1.6rem; }
+  .frame .nm { font-size: clamp(.68rem, 2.9vw, 1rem); letter-spacing: 0; padding: 0; max-width: 100%; }
+  .frame .sub, .frame .stats .seen, .frame .role, .frame .stats .w { display: none; }
+  .frame .stats { justify-content: center; margin: 0; } .frame .stats b { font-size: .84rem; font-weight: 500; color: var(--muted); }
+  .qbar { display: none; }
 }
 
 /* ---------- party read (quest-log entries) */
@@ -248,6 +261,7 @@ tbody tr:hover td:first-child { background: #141920; }
 tr:last-child td { border-bottom: 0; }
 th { font-family: var(--display); font-weight: 700; font-size: .9rem; letter-spacing: .05em; }
 thead th { position: sticky; top: 0; background: #10141a; border-bottom: 1px solid var(--gold-4); }
+#raid-table th, #raid-table td { padding-inline: 10px; }
 th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: #0c0f14; }
 thead th:first-child { background: #10141a; }
 td.top-val { color: var(--gold-1); font-weight: 700; text-shadow: 0 0 12px #b8a27a88; }
@@ -299,7 +313,7 @@ tr.untouched td:first-child { color: var(--muted); }
 
 /* ---------- character sheet */
 .picker { display: flex; flex-wrap: wrap; gap: 10px; }
-.pick { --cc: var(--fg); display: flex; align-items: center; gap: 9px; padding: 4px 16px 4px 4px; border-radius: 99px; border: 1px solid #262c34; background: linear-gradient(180deg, #1a1c25, #0e1016); color: var(--fg); font: 700 .98rem var(--display); letter-spacing: .04em; cursor: pointer; transition: border-color .35s var(--ease), color .35s var(--ease), background .35s var(--ease), box-shadow .35s var(--ease); }
+.pick { --cc: var(--fg); display: flex; align-items: center; gap: 9px; padding: 4px 16px 4px 4px; border-radius: 99px; border: 1px solid #262c34; background: linear-gradient(180deg, #262b35, #12151b 60%, #0c0e13); box-shadow: inset 0 1px 0 #ffffff2e, inset 0 -2px 2px #0008, 0 3px 0 #030405, 0 10px 16px -8px #000; color: var(--fg); font: 700 .98rem var(--display); letter-spacing: .04em; cursor: pointer; transition: border-color .35s var(--ease), color .35s var(--ease), background .35s var(--ease), box-shadow .35s var(--ease); }
 .pick:hover { border-color: color-mix(in srgb, var(--cc) 60%, transparent); color: var(--cc); }
 .pick .sigil.mini { width: 22px; height: 22px; padding: 1.5px; margin-left: 2px; box-shadow: 0 0 0 1px #000; }
 .pick > img { width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--gold-3); }
@@ -314,19 +328,18 @@ tr.untouched td:first-child { color: var(--muted); }
 .sheet-head .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
 .chip { font-size: .84rem; padding: 3px 12px; border-radius: 99px; background: #0009; border: 1px solid #262c34; color: var(--muted); }
 .chip b { color: var(--gold-1); }
-.doll { display: grid; grid-template-columns: 1fr minmax(0, 280px) 1fr; gap: 14px; align-items: start; }
+.doll { display: grid; grid-template-columns: 1fr minmax(0, 350px) 1fr; gap: 14px; align-items: start; }
 .doll .render { position: relative; align-self: stretch; display: flex; align-items: end; justify-content: center; overflow: hidden; border-radius: var(--r); min-height: 320px; isolation: isolate;
-  background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--cc) 28%, #12141c), #07080c 72%) padding-box, linear-gradient(#20262e, #20262e) border-box; border: 1px solid transparent; box-shadow: var(--frame-shadow); }
-.doll .render::after { content: ""; position: absolute; z-index: -1; left: 50%; bottom: 6%; width: 60%; height: 18%; translate: -50% 0; border-radius: 50%; background: radial-gradient(ellipse, color-mix(in srgb, var(--cc) 45%, transparent), transparent 70%); filter: blur(10px); animation: pulse 4s ease-in-out infinite; }
-.doll .render { container-type: size; }
-.doll .render img.fit { position: absolute; max-width: none; transform: none; }
-.doll .render img { width: 140%; max-width: none; object-fit: contain; transform: translateY(8%); filter: drop-shadow(0 0 18px color-mix(in srgb, var(--cc) 35%, transparent)); animation: float 6s ease-in-out infinite; }
+  background: url(art/alcove.webp) 50% 100% / cover #0a0c10; box-shadow: var(--frame-shadow); container-type: size; }
+.doll .render::after { content: ""; position: absolute; z-index: -1; left: 50%; top: 81cqh; width: 78%; height: 9%; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, #000d, #0007 50%, transparent); }
+.doll .render img.fit { position: absolute; max-width: none; }
+.doll .render .aura::after { background: radial-gradient(ellipse 80% 22% at 50% 81%, color-mix(in srgb, var(--cc) 40%, transparent), transparent 75%); mix-blend-mode: screen; }
 .doll .weapons { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 6px; }
-@media (max-width: 820px) { .doll { grid-template-columns: 1fr; } .doll .render { display: none; } }
+@media (max-width: 820px) { .doll { grid-template-columns: 1fr; } .doll .render { height: 540px; order: -1; } }
 .slots { display: grid; gap: 6px; }
 .slot { --q: var(--line); position: relative; display: grid; grid-template-columns: 42px 1fr auto; gap: 10px; align-items: center; padding: 6px 12px 6px 6px; border-radius: 4px; color: inherit; font: inherit; text-align: left; cursor: pointer; width: 100%; min-width: 0; overflow: hidden;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--q) 10%, #12141c), #0e1016 70%); border: 1px solid #20262e; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease); }
-.slot:hover, .slot:focus-visible { border-color: color-mix(in srgb, var(--q) 70%, transparent); outline: none; box-shadow: 0 0 18px -6px var(--q); transform: translateX(2px); }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--q) 16%, #141820e0), #0d1016e6 70%), var(--slab) center / cover; border: 1px solid #06080b; box-shadow: inset 0 1px 0 #ffffff1c, inset 0 -2px 1px #0008, 0 2px 0 #020304; transition: border-color .3s var(--ease), box-shadow .3s var(--ease), transform .3s var(--ease); }
+.slot:hover, .slot:focus-visible { border-color: color-mix(in srgb, var(--q) 70%, transparent); outline: none; box-shadow: inset 0 1px 0 #ffffff33, inset 0 -2px 1px #0008, 0 2px 0 #020304, 0 0 18px -6px var(--q); transform: translateY(-2px); }
 .slot img, .slot .ph { width: 42px; height: 42px; border-radius: 4px; border: 1px solid var(--q); background: var(--bg); box-shadow: 0 0 0 1px #000, 0 0 10px -2px var(--q); }
 .slot .t { min-width: 0; display: grid; }
 .slot .n { color: var(--q); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -437,25 +450,28 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
 }
 </style>
 
-<div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><canvas id="omens"></canvas><div class="land" id="land"></div><canvas id="snow"></canvas></div>
+<div class="sky" aria-hidden="true"><canvas id="starfield"></canvas><canvas id="omens"></canvas><canvas id="snow"></canvas></div>
 <canvas id="sparks" aria-hidden="true"></canvas>
 
-<div class="wrap">
-  <header class="top">
+<header class="hall" id="hall">
+  <div class="scene" aria-hidden="true">
+    <picture><source media="(max-width: 900px)" srcset="art/hall-m.webp"><img src="art/hall.webp" alt="" width="2560" height="1600" fetchpriority="high"></picture>
+    <i class="flick" style="left:33%;top:64%"></i><i class="flick" style="left:67%;top:64%;animation-delay:-1.3s"></i><i class="flick b" style="left:39.4%;top:63%"></i><i class="flick b" style="left:60.6%;top:63%;animation-delay:-3.4s"></i>
+  </div>
+  <div class="top">
     <div class="title"><div class="eyebrow" id="region"></div><h1 id="group-name">Forever Party Ledger</h1></div>
     <div class="meta" id="meta"></div>
-  </header>
+  </div>
+  <section id="roster-sec" aria-label="Party roster"><div class="roster" id="roster"></div></section>
+</header>
 
-  <section id="roster-sec" aria-label="Party roster">
-    <div class="roster" id="roster"></div>
-  </section>
-
+<div class="lower"><div class="wrap">
   <div class="codex">
   <section id="party-read">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6C9.5 4.2 6 4 3 4.6v14c3-.6 6.500-.4 9 1.400 2.500-1.800 6-2 9-1.400v-14C18 4 14.500 4.200 12 6Zm0 0v14M6 8.500c1.200-.1 2.300.1 3.300.5M6 12c1.200-.1 2.300.1 3.300.5M18 8.500c-1.200-.1-2.300.1-3.300.5M18 12c-1.200-.1-2.300.1-3.300.5"/></svg></span>
-        <h2>Party read</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/book.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Party read</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">What stands out across the group right now</p>
@@ -467,8 +483,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="bis">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.500 8.500 7.500 12 12 4.500 16.500 12l4-3.500-1.800 9.500H5.300ZM5.300 20.500h13.400"/><path d="m12 13 1.300 1.800L12 16.600l-1.300-1.800Z"/></svg></span>
-        <h2>Road to pre-raid BiS</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/crown.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Road to pre-raid BiS</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro" id="bis-note"></p>
@@ -481,8 +497,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="level-check">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v17M7.500 20.500h9M4.500 6.500 12 5l7.500 1.500M4.500 6.500 2 13.500h5Zm15 0L17 13.500h5ZM2 13.500a2.500 2.500 0 0 0 5 0M17 13.500a2.500 2.500 0 0 0 5 0"/></svg></span>
-        <h2>Level check</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/scales.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Level check</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">Is each character where they should be for their level? Targets are Classic rules of thumb scaled by level, class and role. Hover a cell for the target and why.</p>
@@ -496,8 +512,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="dungeons">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V11a8 8 0 0 1 16 0v10M2.500 21h19M7.500 21V11.500a4.500 4.500 0 0 1 9 0V21M10.500 7.300V21M13.500 7.300V21M7.500 12.500h9M7.500 16.500h9"/></svg></span>
-        <h2>Dungeons and raids</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/gate.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Dungeons and raids</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">From the Spelunker and Conqueror achievements. The Armory counts runs account-wide, so a run on an alt counts too.</p>
@@ -514,8 +530,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="activity">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7.500 3v3.500L12 12l4.500-5.500V3M7.500 21v-3.500L12 12l4.500 5.500V21M10 18.500l2-2 2 2"/></svg></span>
-        <h2>Activity</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/hourglass.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Activity</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">The Armory has no played time. This is built from tracked logins, dated achievements and level-ups.</p>
@@ -531,8 +547,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="compare">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 3.500 16.500 16M20 3.500 7.500 16M4 3.500l.5 3L15 17.500M20 3.500l-.5 3L9 17.500M14 18.500l4.500-4.500M10 18.500 5.500 14M17 17l3 3.500M7 17l-3 3.500"/></svg></span>
-        <h2>Statistics</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/swords.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Statistics</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">Best value in each row is marked ✦, and every character tied on it gets the mark</p>
@@ -548,8 +564,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="professions">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 12.500h4.500V11H20c0 2.500-2.500 4-5.500 4.200L15.500 19H8l1-3.800c-3-.2-5-1-6-2.700ZM7 21.500h9.500M10 8V3.500h6V8M13 8v0"/><path d="M10 5.800H5"/></svg></span>
-        <h2>Professions</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/anvil.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Professions</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro" id="prof-note"></p>
@@ -561,8 +577,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="reputation">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 2.500h14M6.500 2.500v16L12 15l5.500 3.500v-16M12 6l1.200 2.400 2.600.4-1.900 1.900.4 2.600L12 12l-2.300 1.300.4-2.600-1.900-1.900 2.600-.4Z"/></svg></span>
-        <h2>Reputation</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/banner.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Reputation</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro">Standing and progress toward the next tier</p>
@@ -574,8 +590,8 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   <section id="progress">
     <details class="fold">
       <summary>
-        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 20.500 9 8l4 6.500 2.500-3.800 6.500 9.800ZM9 8V3l4 1.500L9 6M6.800 12l2.200 1.500 2.100-1.500"/></svg></span>
-        <h2>Progress over time</h2><span class="thread" aria-hidden="true"></span><span class="fig"></span><span class="mark" aria-hidden="true"></span>
+        <span class="relic" aria-hidden="true"><img src="art/steps.webp" alt="" width="560" height="560" loading="lazy" decoding="async"></span>
+        <h2>Progress over time</h2><span class="fig"></span><span class="mark" aria-hidden="true"></span>
       </summary>
       <div class="fold-body">
     <p class="intro" id="prog-note"></p>
@@ -593,7 +609,7 @@ footer { color: var(--faint); font-size: .85rem; display: grid; gap: 4px; text-a
   </section>
 
   <footer id="foot"></footer>
-</div>
+</div></div>
 <div class="tip" id="tip" hidden></div>
 
 <script src="data.js?v=63cefd5c41"></script>
@@ -653,10 +669,14 @@ const MOTTO = { warrior: "Master of Arms", hunter: "Keeper of the Wilds", druid:
 const CLASS_ICON = Object.fromEntries(C.map(c => [c.classSlug, c.classIcon]));
 function sigil(cls, extra) { return h("span", { class: "sigil" + (extra ? " " + extra : ""), style: `--cc:${CLASS[cls] || "#e0b85f"}`, "aria-hidden": "true" }, CLASS_ICON[cls] ? h("img", { src: CLASS_ICON[cls], alt: "" }) : null); }
 // Frame the model as a bust: head to about mid-thigh fills the card's stage (renders are 1600x1200, mostly empty).
-function bustFit(b) {
+// Blizzard shoots everyone with the same camera, so one shared scale keeps the party's real height differences.
+// The feet (y1) sit on the floor line; the mirror image is flipped around that same line and fades out.
+function standFit(b) {
   if (!b) return null;
-  const [x0, y0, x1, y1, W, H, body] = b, bh = y1 - y0, cx = body ?? (x0 + x1) / 2, top = y0 - bh * .05, span = bh * .68;
-  return `--s:calc(100cqh / ${span});width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(${-top} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
+  const [x0, , x1, y1, W, H, body] = b, cx = body ?? (x0 + x1) / 2;
+  const base = `--s:calc(100cqh / 690);width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(100cqh - ${y1 - 8} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
+  const fade = `linear-gradient(transparent calc(${y1 - 210} * var(--s)), #000 calc(${y1} * var(--s)))`;
+  return { stand: base, mirror: `${base};transform-origin:50% calc(${y1 - 8} * var(--s));-webkit-mask-image:${fade};mask-image:${fade}` };
 }
 function roleIcon(r) { const el = h("span", { class: `role ${r}`, title: ROLE_LABEL[r], "aria-label": `role: ${ROLE_LABEL[r]}` }); el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ROLE_SVG[r]}</svg>`; return el; }
 const ilvl = c => c.ilvlEquipped ?? c.ilvl;
@@ -691,24 +711,25 @@ $("meta").append(
 );
 
 /* ------------------------------------------------ roster */
+$("roster").style.setProperty("--n", C.length);
 for (const c of C) {
   const sp = [...c.specs].sort((a, b) => b.points - a.points).map(s => `${s.name} ${s.points}`).join(" / ");
   const gear = [...realGear(c)].sort((a, b) => QUAL.indexOf(b.quality) - QUAL.indexOf(a.quality));
   const r = role(c);
   const ms = mainSpec(c);
+  const fit = standFit(c.renderBox);
   $("roster").append(h("button", { class: "frame", style: `--cc:${cc(c)}`, "data-slug": c.slug, "data-class": c.classSlug, onclick: () => select(c.slug, true), "aria-label": `Open ${c.name}'s character sheet` },
-    h("div", { class: "stage" },
-      h("span", { class: "aura", "aria-hidden": "true" }),
-      c.render && c.renderBox ? h("img", { class: "model", src: c.render, alt: "", style: bustFit(c.renderBox), loading: "lazy" }) : h("img", { class: "model av", src: c.avatar, alt: "" })),
-    h("span", { class: "emblem" }, sigil(c.classSlug), ms.icon ? h("img", { class: "spec", src: ms.icon, alt: "", title: ms.name }) : null),
-    roleIcon(r),
-    h("div", { class: "lvl", title: `Level ${c.level}` }, h("b", null, c.level)),
-    h("div", { class: "body" },
+    h("div", { class: "stage" }, c.render && fit
+      ? [h("img", { class: "model mirror", src: c.render, alt: "", style: fit.mirror }), h("div", { class: "fig-in" }, h("img", { class: "model", src: c.render, alt: "", style: fit.stand }))]
+      : h("img", { class: "model av", src: c.avatar, alt: "" })),
+    h("div", { class: "plate" },
+      h("div", { class: "lvl", title: `Level ${c.level}` }, c.level),
       h("div", { class: "nm" }, c.name),
-      h("div", { class: "sub" }, `${c.race} ${c.class}`, " · ", h("span", { class: "sp" }, sp)),
+      h("div", { class: "sub", title: `${c.race}, ${sp}` }, `${ms.name} ${c.class}`),
+      roleIcon(r),
       h("div", { class: "stats" },
-        h("div", null, h("b", { class: "num" }, ilvl(c)), " ", h("span", null, "item level")),
-        h("div", { title: c.updated }, h("span", null, "seen " + ago(c.updated).replace("under an hour", "< 1 h")))),
+        h("div", null, h("b", { class: "num" }, ilvl(c)), h("span", { class: "w" }, " item level")),
+        h("div", { class: "seen", title: c.updated }, "seen " + ago(c.updated).replace("under an hour", "< 1 h"))),
       h("div", { class: "qbar", title: "Equipped item quality, best first" }, gear.map(g => h("i", { style: `background:${QVAR(g.quality)}` }))))
   ));
 }
@@ -1357,11 +1378,11 @@ function slotEl(c, s) {
 }
 
 // Frame the model using its measured bounding box (renders are 1600x1200 with lots of empty space):
-// scale so it fills ~86% of the panel height (or 90% of the width if wider), centre it, feet at 94%.
+// scale to 66% of the panel height (less if a weapon sticks out far), centre the body, feet on the pedestal at 81.5%.
 function renderFit(b) {
   if (!b) return null;
-  const [x0, y0, x1, y1, W, H] = b, bw = x1 - x0, bh = y1 - y0, cx = (x0 + x1) / 2;
-  return `--s:min(calc(86cqh / ${bh}), calc(90cqw / ${bw}));width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(94cqh - ${y1} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
+  const [x0, y0, x1, y1, W, H, body] = b, bh = y1 - y0, cx = body ?? (x0 + x1) / 2, bw = 2 * Math.max(cx - x0, x1 - cx);
+  return `--s:min(calc(66cqh / ${bh}), calc(98cqw / ${bw}));width:calc(${W} * var(--s));height:calc(${H} * var(--s));top:calc(81.5cqh - ${y1} * var(--s));left:calc(50cqw - ${cx} * var(--s))`;
 }
 
 function select(slug, scroll, target = "sheet-sec") {
@@ -1470,6 +1491,8 @@ function select(slug, scroll, target = "sheet-sec") {
   let open = []; try { open = JSON.parse(localStorage.getItem(KEY)) || []; } catch {}
   for (const f of folds) {
     f.open = open.includes(id(f));
+    const head = f.querySelector("summary");
+    head.addEventListener("click", () => { const y = head.getBoundingClientRect().top; head.style.removeProperty("--rx"); head.style.removeProperty("--ry"); requestAnimationFrame(() => scrollBy({ top: head.getBoundingClientRect().top - y, behavior: "instant" })); });
     f.addEventListener("toggle", () => { try { localStorage.setItem(KEY, JSON.stringify(folds.filter(x => x.open).map(id))); } catch {} });
   }
   // measure closed chapters while the browser is idle, so the first click doesn't pay for shaping their text
@@ -1534,65 +1557,30 @@ function paintSky() {
   for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
     const X = x * f, Y = y * f, wx = fbm2(X * .004, Y * .008) * 1.6;
     const c = Math.max(0, fbm(X * .0042 + wx, Y * .0105 + wx) - .36) / .5;
-    const dx = (x / nw - .7) / .34, dy = (y / nh - .24) / .27, lit = Math.exp(-(dx * dx + dy * dy));
-    const i = (y * nw + x) * 4, L = .2 + lit * .92;
+    const dx = (x / nw - .52) / .5, dy = (y / nh - .2) / .42, lit = Math.exp(-(dx * dx + dy * dy));
+    const i = (y * nw + x) * 4, L = .3 + lit * 1.02;
     img.data[i] = 44 + 116 * L; img.data[i + 1] = 53 + 122 * L; img.data[i + 2] = 66 + 126 * L;
-    img.data[i + 3] = Math.min(255, 255 * (Math.min(1, c) * (.2 + .36 * lit) + .05 + lit * .1));
+    img.data[i + 3] = Math.min(255, 255 * (Math.min(1, c) * (.26 + .46 * lit) + .09 + lit * .2));
   }
   nx.putImageData(img, 0, 0); g.globalAlpha = 1; g.imageSmoothingQuality = "high"; g.drawImage(nc, 0, 0, w, hh);
   // vignette and film grain are baked in, so they cost nothing per frame
-  g.save(); g.translate(w * .6, hh * .35); g.scale(w * .78, hh * .67);
+  g.save(); g.translate(w * .5, hh * .3); g.scale(w * .78, hh * .67);
   const v = g.createRadialGradient(0, 0, .45, 0, 0, 1); v.addColorStop(0, "#0000"); v.addColorStop(1, "#000000b8");
   g.fillStyle = v; g.fillRect(-2, -2, 4, 4); g.restore();
   const t = document.createElement("canvas"); t.width = t.height = 160; const tx = t.getContext("2d"), td = tx.createImageData(160, 160);
   for (let i = 0; i < td.data.length; i += 4) { td.data[i] = td.data[i + 1] = td.data[i + 2] = R() * 255; td.data[i + 3] = 9; }
   tx.putImageData(td, 0, 0); g.fillStyle = g.createPattern(t, "repeat"); g.fillRect(0, 0, w, hh);
 }
-let LX = 0, LW = 1600;                              // the strip the ranges span, in svg units; 700 units always fit the box height
-function ridge(R, y0, amp, rough, steps = 8) {   // midpoint displacement across the strip
-  let pts = [y0 + (R() - .5) * amp, y0 + (R() - .5) * amp], a = amp;
-  for (let s = 0; s < steps; s++) { const nx = []; for (let i = 0; i < pts.length - 1; i++) nx.push(pts[i], (pts[i] + pts[i + 1]) / 2 + (R() - .5) * a); nx.push(pts[pts.length - 1]); pts = nx; a *= rough; }
-  return pts.map((y, i) => [LX + i / (pts.length - 1) * LW, y]);
-}
-const yAt = (pts, x) => { const f = Math.min(1, Math.max(0, (x - LX) / LW)) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), t = f - i; return pts[i][1] * (1 - t) + pts[i + 1][1] * t; };
-function paintLand() {
-  const host = document.getElementById("land"), R = mulberry(42), bw = host.clientWidth, bh = host.clientHeight, k = bh / 700;
-  // scale by height alone: the view gets wider or narrower with the window, but the summit is always inside it
-  const seen = bw / k; LW = Math.max(1600, seen + 40); LX = 800 - LW / 2;
-  const path = pts => `M${LX},700L` + pts.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + `L${LX + LW},700Z`;
-  const KX = 800 + Math.min(seen * .3, 560);
-  const peak = (pts, cx, hgt, wid) => { for (const p of pts) p[1] -= hgt * Math.pow(Math.max(0, 1 - Math.abs(p[0] - cx) / wid), 1.35); return pts; };
-  const back = peak(peak(ridge(R, 330, 120, .56), KX - seen * .22, 150, 420), 800 - seen * .42, 110, 380);
-  const far = peak(ridge(R, 420, 100, .55), KX, 262, 330);
-  const mid = ridge(R, 500, 90, .53), near = ridge(R, 630, 50, .5);
-  // a ruined watchtower on the peak, one window still lit
-  const ky = yAt(far, KX) + 7, T = (x, y) => `${(KX + x).toFixed(1)},${(ky + y).toFixed(1)}`;
-  const tower = `M${T(-9, 12)}L${T(-6.5, -44)}L${T(-9, -46)}L${T(-9, -55)}L${T(-6, -55)}L${T(-6, -51)}L${T(-3, -51)}L${T(-3, -59)}L${T(0, -61)}L${T(1.5, -53)}L${T(4, -49)}L${T(5, -42)}L${T(6.5, -40)}L${T(7.5, -16)}L${T(15, -14)}L${T(15, -19)}L${T(18, -19)}L${T(18, -13)}L${T(21, 14)}Z`;
-  let trees = "";
-  for (let x = LX; x < LX + LW; x += 5 + R() * 12) {
-    if (R() < .2) { x += 30 * R(); continue; }
-    const y = yAt(near, x) + 3, hgt = 16 + R() * 30, w = hgt * .32;
-    trees += `M${x.toFixed(1)},${(y - hgt).toFixed(1)}l${(w * .55).toFixed(1)},${(hgt * .45).toFixed(1)}h${(-w * .2).toFixed(1)}l${(w * .65).toFixed(1)},${(hgt * .55).toFixed(1)}h${(-w * 2).toFixed(1)}l${(w * .65).toFixed(1)},${(-hgt * .55).toFixed(1)}h${(-w * .2).toFixed(1)}Z`;
-  }
-  // each range fades into mist at its foot, which is what separates the layers
-  const fade = (id, a, b, y0, y1) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${y0}" x2="0" y2="${y1}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  const wx = (KX - 1.6 - 800) * k + bw / 2, wy = (ky - 36) * k;
-  host.innerHTML = `
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="${800 - seen / 2} 0 ${seen} 700" preserveAspectRatio="none"><defs>${fade("r0", "#1b222b", "#28313b", 170, 460)}${fade("r1", "#0c1016", "#222a34", 170, 560)}${fade("r2", "#0a0d12", "#151b22", 470, 680)}</defs>
-  <path d="${path(back)}" fill="url(#r0)"/><path d="${path(far)}" fill="url(#r1)"/><path d="${tower}" fill="#0a0d12"/>
-  <path d="${path(mid)}" fill="url(#r2)"/><path d="${path(near)}" fill="#050709"/><path d="${trees}" fill="#050709"/></svg>
-<div class="win" style="position:absolute;left:${wx.toFixed(1)}px;top:${wy.toFixed(1)}px;width:${(2.6 * k).toFixed(1)}px;height:${(5.4 * k).toFixed(1)}px"></div>`;
-}
-paintSky(); paintLand();
+paintSky();
 { // repaint on real size changes only; phones fire resize whenever the address bar slides
   let rt, pw = innerWidth, ph = innerHeight;
-  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === pw && Math.abs(innerHeight - ph) < 120) return; pw = innerWidth; ph = innerHeight; paintSky(); paintLand(); }, 200); });
+  addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth === pw && Math.abs(innerHeight - ph) < 120) return; pw = innerWidth; ph = innerHeight; paintSky(); }, 200); });
 }
 // embers: a few sparks drifting up, animated entirely in css
 if (!calm) for (let i = 0; i < 10; i++) {
   const e = document.createElement("i"), t = rnd(16, 30); e.className = "ember";
   e.style.cssText = `left:${rnd(2, 98)}%;--t:${t}s;--w:${-rnd(0, t)}s;--x:${rnd(-30, 90)}px;--y:${-rnd(35, 70)}vh`;
-  document.querySelector(".sky").append(e);
+  document.querySelector(".scene").append(e);
 }
 
 /* ---- reveal on scroll: keyframe animation (not transitions), cleaned up when done
@@ -1605,7 +1593,7 @@ if (!calm && "IntersectionObserver" in window) {
     el.addEventListener("animationend", function done(ev) { if (ev.target !== el) return; el.classList.remove("reveal"); el.removeEventListener("animationend", done); });
   }), { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
   const mark = (el, i) => { el.classList.add("reveal"); el.style.setProperty("--d", Math.min(i, 6) * 80 + "ms"); io.observe(el); };
-  document.querySelectorAll(".roster > *").forEach(mark);
+  
   document.querySelectorAll(".codex > section").forEach(el => mark(el, 0));
   document.querySelectorAll("#sheet-sec > .sec-head, #sheet-sec > .picker").forEach(mark);
 }
@@ -1633,10 +1621,24 @@ function sprite(color) {   // pre-rendered soft glow; canvas blur per frame woul
 }
 
 /* ---- omens: now and then something happens in the sky, one thing at a time.
-   Drawn on #omens, which sits behind the mountains; snow falls on its own canvas in front of them.
+   Drawn on #omens, the sky canvas behind the hall, so they show through its arches and broken roof; snow has its own canvas.
    Try one from the console: FX.omen("dragon" | "fireball" | "snow" | "storm"), or open the page with ?omen=dragon */
 const puffs = [], flakes = [];
-let omen = null, omenTimer = 0, bag = [];
+let omen = null, omenTimer = 0, bag = [], hallSeen = true;
+const hall = document.getElementById("hall");
+new IntersectionObserver(es => { hallSeen = es[es.length - 1].isIntersecting; hall.classList.toggle("away", !hallSeen); }).observe(hall);
+// depth: the hall shifts against the figures, and tiles lean toward the pointer. Runs on pointer moves only.
+if (!calm && matchMedia("(hover: hover) and (pointer: fine)").matches) {
+  const scene = hall.querySelector(".scene"); let mx = 0, my = 0, q = 0;
+  hall.addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; q ||= requestAnimationFrame(() => { q = 0; scene.style.setProperty("--px", mx.toFixed(3)); scene.style.setProperty("--py", my.toFixed(3)); }); });
+  for (const s of document.querySelectorAll(".fold summary")) {
+    let r = null, k = 0, x = 0, y = 0;
+    s.addEventListener("pointerenter", () => { r = s.getBoundingClientRect(); });
+    s.addEventListener("pointermove", e => { if (!r || s.parentElement.open) return; x = (e.clientX - r.left) / r.width - .5; y = (e.clientY - r.top) / r.height - .5;
+      k ||= requestAnimationFrame(() => { k = 0; if (!r) return; s.style.setProperty("--ry", (x * 9).toFixed(2) + "deg"); s.style.setProperty("--rx", (-y * 7).toFixed(2) + "deg"); }); });
+    s.addEventListener("pointerleave", () => { r = null; s.style.removeProperty("--rx"); s.style.removeProperty("--ry"); });
+  }
+}
 const some = n => Math.floor(n) + (Math.random() < n % 1);      // n per frame on average, so 120 Hz and 60 Hz look the same
 const fire = (x, y, vx, vy, r, life) => puffs.push({ x, y, vx, vy, r, life, t: 0, c: ["#ff7a2e", "#ff9a45", "#ffc27a", "#e0481c"][Math.random() * 4 | 0] });
 
@@ -1686,7 +1688,7 @@ function glow(x, y, r, c, a) {      // one cached gradient per colour, stretched
 // each omen: set up its state, then step(o, dt) every frame until it returns false. o.t is in milliseconds.
 const OMENS = {
   dragon: {
-    init: () => { const dir = Math.random() < .5 ? 1 : -1, s = rnd(.75, 1.15) * Math.min(1.25, Math.max(.55, W / 1300)); return { dir, s, x: dir > 0 ? -170 * s : W + 170 * s, y0: H * (W < 700 ? rnd(.08, .11) : rnd(.15, .22)), ph: 0, mouth: 0, tilt: 0, at: Math.random() < .6 ? rnd(.3, .55) : 9 }; },
+    init: () => { const dir = Math.random() < .5 ? 1 : -1, s = rnd(.75, 1.15) * Math.min(1.25, Math.max(.55, W / 1300)); return { dir, s, x: dir > 0 ? -170 * s : W + 170 * s, y0: H * (W < 700 ? rnd(.08, .11) : W / H > 1.9 ? rnd(.24, .3) : rnd(.06, .13)), ph: 0, mouth: 0, tilt: 0, at: Math.random() < .6 ? rnd(.3, .55) : 9 }; },
     step(o, dt) {
       const v = 1.75 * o.s, prog = (o.dir > 0 ? o.x : W - o.x) / W;
       // glide for a while between runs of wingbeats
@@ -1739,7 +1741,7 @@ function queueOmen(ms) {            // shuffled bag: every kind comes round befo
   if (calm) return;
   clearTimeout(omenTimer);
   omenTimer = setTimeout(() => {
-    if (document.hidden) return queueOmen(5000);
+    if (document.hidden || !hallSeen) return queueOmen(5000);   // nothing to see once the hall has scrolled away
     if (!bag.length) bag = ["dragon", "fireball", "snow", "storm", "dragon"].sort(() => Math.random() - .5);
     startOmen(bag.pop());
   }, ms);
