@@ -662,6 +662,8 @@ function roleIcon(r) { const el = h("span", { class: `role ${r}`, title: ROLE_LA
 const ilvl = c => c.ilvlEquipped ?? c.ilvl;
 const gearBy = c => Object.fromEntries(c.gear.map(g => [g.slot, g]));
 const realGear = c => c.gear.filter(g => !["shirt", "tabard"].includes(g.slot));
+// 17 slots count, but a two-handed weapon leaves no off-hand to fill
+const slotCount = c => { const g = gearBy(c); return g.weapon?.invType === "Two-Hand" && !g.offhand ? 16 : 17; };
 const nameEl = c => h("span", { class: "cn", style: `color:${cc(c)}` }, c.name);
 const fmtDate = iso => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 function ago(iso) {
@@ -1146,11 +1148,11 @@ function bars(target, rows, max, fmt = v => v) {
 
   const qs = QUAL.filter(q => C.some(c => realGear(c).some(g => g.quality === q))).reverse();
   for (const c of C) {
-    const g = realGear(c), n = g.length;
+    const g = realGear(c), n = g.length, max = slotCount(c);
     $("q-bars").append(h("div", { class: "bar-row" },
       h("span", { class: "lbl", style: `color:${cc(c)}` }, c.name),
-      h("span", { class: "track" }, qs.map(q => { const k = g.filter(x => x.quality === q).length; return k ? h("i", { style: `width:${(k / 17) * 100}%;background:${QVAR(q)}`, title: `${k} ${q.toLowerCase()}` }) : null; })),
-      h("span", { class: "v" }, `${n}/17`)));
+      h("span", { class: "track" }, qs.map(q => { const k = g.filter(x => x.quality === q).length; return k ? h("i", { style: `width:${(k / max) * 100}%;background:${QVAR(q)}`, title: `${k} ${q.toLowerCase()}` }) : null; })),
+      h("span", { class: "v" }, `${n}/${max}`)));
   }
   $("q-legend").append(...qs.map(q => h("span", { style: `--c:${QVAR(q)}` }, q.charAt(0) + q.slice(1).toLowerCase())), h("span", { style: "--c:var(--panel-2)" }, "Empty"));
 }
